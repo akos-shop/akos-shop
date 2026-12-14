@@ -152,10 +152,16 @@ form .payment-option { display: inline; width: auto; line-height: 1.6; }
 select, textarea { max-width: 100%; font: inherit; padding: 8px; background: #242424; color: white; border: 1px solid #aaa; border-radius: 6px; }
 textarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; }
 .ticket-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.cancel-controls { margin-top: 18px; }
+.cancel-controls > button { background: #714040; }
+.bank-guide { margin: 16px 0; padding: 14px; border: 1px solid #aaa; border-radius: 12px; line-height: 1.5; }
+.bank-guide summary { cursor: pointer; font-weight: 700; }
+.bank-guide dt { font-weight: 700; margin-top: 12px; }
+.bank-guide dd { margin: 5px 0 12px; }
 
 @media print {
   :root, body { background: white; color: black; }
-  .site-header, .site-footer, .skip-link, .ticket-toolbar, .admin-controls { display: none; }
+  .site-header, .site-footer, .skip-link, .ticket-toolbar, .admin-controls, .cancel-controls, .bank-guide { display: none; }
   main:has(> h1) { max-width: none; border: 0; box-shadow: none; background: white; }
   .order-ticket { break-inside: avoid; background: white; color: black; border: 1px dashed black; }
   .ticket-small { color: black; }

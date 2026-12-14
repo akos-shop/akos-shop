@@ -1,5 +1,5 @@
 import { authenticate, bankDetails, database, failure, notifyOrder, orderId, response } from '../../../lib/order-server.mjs';
-import { OrderError, orderItems, paymentStatus, validateUpdate } from '../../../lib/order-model.mjs';
+import { customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
 
 export const runtime = 'nodejs';
 
@@ -60,18 +60,32 @@ export async function POST(request) {
 export async function PATCH(request) {
   try {
     const user = await authenticate(request);
-    if (!user.admin) throw new OrderError('Admin access required.', 403);
     const input = await body(request);
     if (!input || typeof input.id !== 'string' || !/^AKOS-[A-F0-9]{12}$/.test(input.id)) throw new OrderError('Invalid ticket.');
+    const cancel = input.action === 'cancel';
+    if (!cancel && !user.admin) throw new OrderError('Admin access required.', 403);
     const db = await database();
     const orders = db.collection('orders');
-    const order = await orders.findOne({ _id: input.id });
+    const order = await orders.findOne({ _id: input.id, ...(cancel ? { uid: user.uid } : {}) });
     if (!order) throw new OrderError('Ticket not found.', 404);
-    if (input.action === 'retry-email') {
-      await notifyOrder(order);
-      await orders.updateOne({ _id: order._id }, { $set: { notificationStatus: 'sent' } });
+    if (cancel) {
+      const update = customerCancellation(order, user.uid, input.transferSent);
+      if (update.collectionStatus === order.collectionStatus) return response({ ok: true, collectionStatus: order.collectionStatus });
+      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...update, updatedAt: new Date(), customerReportedTransfer: input.transferSent === true, cancellationNotificationStatus: 'pending' } });
+      if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
+      let cancellationNotificationStatus = 'sent';
+      try { await notifyOrder({ ...order, ...update }, 'cancellation'); } catch { cancellationNotificationStatus = 'failed'; }
+      await orders.updateOne({ _id: order._id }, { $set: { cancellationNotificationStatus } });
+      return response({ ok: true, collectionStatus: update.collectionStatus });
+    }
+    if (['retry-email', 'retry-cancellation-email'].includes(input.action)) {
+      const cancellation = input.action === 'retry-cancellation-email';
+      if (cancellation && !order.cancellationNotificationStatus) throw new OrderError('No cancellation notification exists.');
+      await notifyOrder(order, cancellation ? 'cancellation' : 'created');
+      await orders.updateOne({ _id: order._id }, { $set: { [cancellation ? 'cancellationNotificationStatus' : 'notificationStatus']: 'sent' } });
     } else {
-      await orders.updateOne({ _id: order._id }, { $set: { ...validateUpdate(order, input), updatedAt: new Date() } });
+      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...validateUpdate(order, input), updatedAt: new Date() } });
+      if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
     }
     return response({ ok: true });
   } catch (error) { return failure(error); }

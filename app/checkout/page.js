@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '../cart-provider';
 import { money, products } from '../products-data.mjs';
 import { orderRequest, useAccount } from '../use-account';
+import BankTransferGuide from '../bank-transfer-guide';
 
 export default function CheckoutPage() {
   const { items, count, pence, ready, setQuantity } = useCart();
@@ -59,6 +60,7 @@ export default function CheckoutPage() {
               <p>Ticket email: {user.email}. Your ticket stays in your account; confirmation is not emailed to you automatically.</p>
               <p><label className="payment-option"><input type="radio" name="payment" value="cash" defaultChecked required /> Reserve now, pay cash on collection</label></p>
               <p><label className="payment-option"><input type="radio" name="payment" value="bank" disabled={!config?.bankEnabled} /> Bank transfer{!config?.bankEnabled ? ' — not enabled yet' : ''}</label></p>
+              <BankTransferGuide />
               <p>Collection only. There is no guaranteed next-day collection. We will contact you by email to arrange the next available day, subject to stock confirmation.</p>
               <p>Transfers remain unpaid until checked against the bank account. Do not send money until your saved ticket displays payment instructions.</p>
               <p>We store your name, account email, items and order statuses to handle your order, and email the ticket to the shop owner. Do not enter addresses or other sensitive details.</p>

@@ -13,6 +13,8 @@
 - Required server settings: MONGODB_URI, ADMIN_FIREBASE_UID, RESEND_API_KEY, ORDER_NOTIFICATION_EMAIL. The existing misspelling ORDER_NOTIFCATION_EMAIL is supported as a fallback. Optional bank settings: BANK_ACCOUNT_NAME, BANK_SORT_CODE, BANK_ACCOUNT_NUMBER. Never print values or commit them.
 - With Resend's test sender, ORDER_NOTIFICATION_EMAIL must be the registered Resend recipient. Emails go only to the owner, not customers. Failed email notifications do not undo saved orders; admin can retry.
 - Store only name, account email and order information. Bank-transfer instructions are visible only in authenticated ticket responses. Confirm transfers manually before marking Paid.
+- Customers can cancel only their own uncollected tickets. Paid orders or transfers reported sent become Cancellation requested; never automatically change payment status or claim a refund. Atomic ticket updates match owner and prior statuses.
+- Bank-transfer guidance in app/bank-transfer-guide.js is non-exhaustive and account-specific; keep provider source links and do not label all youth/prepaid accounts as compatible.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

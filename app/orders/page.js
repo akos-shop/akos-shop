@@ -4,6 +4,45 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { money } from '../products-data.mjs';
 import { orderRequest, useAccount } from '../use-account';
+import BankTransferGuide from '../bank-transfer-guide';
+
+function CancelOrder({ order, user, onSaved }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (['Collected', 'Cancelled', 'Cancellation requested'].includes(order.collectionStatus)) return null;
+
+  async function cancel(event) {
+    event.preventDefault();
+    const sent = new FormData(event.currentTarget).get('transferSent');
+    setBusy(true);
+    setError('');
+    try {
+      await orderRequest(user, 'PATCH', { id: order._id, action: 'cancel', ...(sent ? { transferSent: sent === 'yes' } : {}) });
+      onSaved();
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="cancel-controls">
+      {error && <p role="alert">{error}</p>}
+      {!confirming ? <button type="button" onClick={() => setConfirming(true)}>Cancel order</button> : (
+        <form onSubmit={cancel}>
+          <fieldset disabled={busy}>
+            <legend>Cancel this order?</legend>
+            <p>This does not reverse a transfer or automatically refund money. Paid orders and transfers already sent need the shop owner to review your request.</p>
+            {order.paymentMethod === 'bank' && order.paymentStatus !== 'Paid' && <p><label className="payment-option">Have you already sent the bank transfer?{' '}
+              <select name="transferSent" required defaultValue=""><option value="" disabled>Choose an answer</option><option value="no">No, I have not sent money</option><option value="yes">Yes, I have sent money</option></select>
+            </label></p>}
+            <button type="submit">{busy ? 'Saving…' : order.paymentStatus === 'Paid' ? 'Request cancellation' : 'Confirm cancellation'}</button>{' '}
+            <button type="button" onClick={() => setConfirming(false)}>Keep order</button>
+          </fieldset>
+        </form>
+      )}
+    </div>
+  );
+}
 
 function AdminControls({ order, user, onSaved }) {
   const [busy, setBusy] = useState(false);
@@ -31,6 +70,8 @@ function AdminControls({ order, user, onSaved }) {
       {error && <p role="alert">{error}</p>}
       <p>Email notification: {order.notificationStatus === 'sent' ? 'Accepted by email service (delivery not guaranteed)' : order.notificationStatus}</p>
       {order.notificationStatus !== 'sent' && <button disabled={busy} type="button" onClick={() => save({ action: 'retry-email' })}>Retry notification</button>}
+      {order.cancellationNotificationStatus && <p>Cancellation email: {order.cancellationNotificationStatus}</p>}
+      {order.cancellationNotificationStatus && order.cancellationNotificationStatus !== 'sent' && <button disabled={busy} type="button" onClick={() => save({ action: 'retry-cancellation-email' })}>Retry cancellation notification</button>}
       <form onSubmit={update}>
         <fieldset disabled={busy}>
           <legend>Admin only</legend>
@@ -38,7 +79,7 @@ function AdminControls({ order, user, onSaved }) {
             <option>{order.paymentMethod === 'cash' ? 'Cash due' : 'Awaiting transfer'}</option><option>Paid</option>
           </select></label></p>
           <p><label>Collection <select name="collectionStatus" defaultValue={order.collectionStatus}>
-            {['Not scheduled', 'Ready for collection', 'Collected', 'Cancelled'].map((status) => <option key={status}>{status}</option>)}
+            {['Not scheduled', 'Ready for collection', 'Collected', 'Cancelled', 'Cancellation requested'].map((status) => <option key={status}>{status}</option>)}
           </select></label></p>
           <p><label>Collection instructions <textarea name="collectionNote" maxLength={300} defaultValue={order.collectionNote} /></label></p>
           <p>Only mark Paid after receiving cash or checking the actual bank transfer. Email the customer yourself when collection is arranged.</p>
@@ -89,17 +130,19 @@ export default function OrdersPage() {
               <p className="ticket-total">Total: <strong>{money(order.total)}</strong></p>
               <p>Payment: <strong>{order.paymentStatus}</strong> ({order.paymentMethod === 'cash' ? 'cash on collection' : 'bank transfer'})</p>
               <p>Collection: <strong>{order.collectionStatus}</strong></p>
-              <p>{order.collectionNote || 'Collection day not arranged yet. We will contact you at your account email with our next available collection day.'}</p>
-              {order.paymentMethod === 'cash' && order.paymentStatus !== 'Paid' && <p>Bring {money(order.total)} in cash and show this ticket when collecting.</p>}
-              {order.paymentMethod === 'bank' && order.paymentStatus !== 'Paid' && order.collectionStatus !== 'Cancelled' && (
+              {order.collectionStatus === 'Cancelled' ? <p>This order is cancelled. Do not send payment or collect these items. If money was already sent, contact the shop to arrange a refund; cancellation does not reverse a transfer.</p> : order.collectionStatus === 'Cancellation requested' ? <p>Your cancellation request needs review. Do not send further payment or collect until the shop replies. No automatic refund has been issued.</p> : <p>{order.collectionNote || 'Collection day not arranged yet. We will contact you at your account email with our next available collection day.'}</p>}
+              {order.paymentMethod === 'cash' && order.paymentStatus !== 'Paid' && !['Cancelled', 'Cancellation requested'].includes(order.collectionStatus) && <p>Bring {money(order.total)} in cash and show this ticket when collecting.</p>}
+              {order.paymentMethod === 'bank' && order.paymentStatus !== 'Paid' && !['Cancelled', 'Cancellation requested', 'Collected'].includes(order.collectionStatus) && (
                 tickets.bank ? <section className="bank-instructions">
                   <h3>Bank transfer instructions</h3>
                   <p>Account name: {tickets.bank.name}<br />Sort code: {tickets.bank.sortCode}<br />Account number: {tickets.bank.accountNumber}</p>
                   <p>Amount: {money(order.total)}<br />Reference: <strong>{order._id}</strong></p>
                   <p>Your ticket will only be marked paid after the transfer has been checked. A screenshot is not payment confirmation.</p>
+                  <BankTransferGuide />
                 </section> : <p>Bank instructions are unavailable. Do not transfer money until the shop confirms the details.</p>
               )}
               <p className="ticket-small">Keep this ticket or a screenshot. Tickets are private to your account and the shop admin. Collection is subject to stock confirmation.</p>
+              {!all && <CancelOrder order={order} user={user} onSaved={() => setRevision((value) => value + 1)} />}
               {tickets.admin && all && <AdminControls order={order} user={user} onSaved={() => setRevision((value) => value + 1)} />}
             </article>
           ))}
