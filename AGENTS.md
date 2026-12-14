@@ -1,10 +1,17 @@
 # Project instructions
 
-- Keep the storefront bare-bones: semantic markup, no CSS framework or additional client-side logic unless requested.
-- Run `npm ci` to install dependencies and `npm run build` to verify the static export in `out/`.
+- Match the supplied AKOS mockup with plain responsive CSS: grey rounded panels, yellow price/name strips, blue cart buttons and green buy buttons. No CSS framework.
+- Label sweet prices per bag, not by a fixed piece count. The stocked drink is Diet Pepsi.
+- Product assets live in `public/products/`; home and products reuse `app/product-grid.js`.
+- Product prices are in integer pence in `app/products-data.mjs`. Run `node --test app/cart.test.mjs` for cart calculation and saved-data validation tests.
+- Cart contents persist locally in this browser, not against Firebase accounts. A cart is not an order or stock reservation.
+- Run `npm ci`, `node --test app/cart.test.mjs lib/orders.test.mjs`, and `npm run build`. Vercel runs Next.js server routes; this is no longer a static export. The legacy GitHub Pages build is disabled.
 - Vercel serves this project at the domain root; use Next.js Link for internal navigation.
 - Firebase Authentication handles Google and email/password accounts. The Firebase web config is public; never add admin credentials or MongoDB connection strings to client code.
-- Orders are placeholders until a server API verifies Firebase tokens and stores orders in MongoDB. Do not claim that orders are submitted before that is implemented.
+- Orders use verified Firebase ID tokens and MongoDB. Only ADMIN_FIREBASE_UID can list all tickets or change payment/collection status. Never trust client prices or payment claims.
+- Required server settings: MONGODB_URI, ADMIN_FIREBASE_UID, RESEND_API_KEY, ORDER_NOTIFICATION_EMAIL. The existing misspelling ORDER_NOTIFCATION_EMAIL is supported as a fallback. Optional bank settings: BANK_ACCOUNT_NAME, BANK_SORT_CODE, BANK_ACCOUNT_NUMBER. Never print values or commit them.
+- With Resend's test sender, ORDER_NOTIFICATION_EMAIL must be the registered Resend recipient. Emails go only to the owner, not customers. Failed email notifications do not undo saved orders; admin can retry.
+- Store only name, account email and order information. Bank-transfer instructions are visible only in authenticated ticket responses. Confirm transfers manually before marking Paid.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

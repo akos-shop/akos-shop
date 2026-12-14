@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import './globals.css';
+import { CartLink, CartProvider } from './cart-provider';
 
 export const metadata = {
   title: 'AKOS | Sweets & Drinks',
@@ -9,21 +11,22 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en-GB">
       <body>
-        <header>
-          <p><strong>AKOS</strong> — Sweets & Drinks</p>
-          <nav aria-label="Main navigation">
-            <Link href="/">Home</Link> |{' '}
-            <Link href="/products/">Products</Link> |{' '}
-            <Link href="/orders/">Orders</Link> |{' '}
-            <Link href="/account/">Account</Link>
-          </nav>
-          <hr />
-        </header>
-        <main>{children}</main>
-        <footer>
-          <hr />
-          <p>AKOS · Sweets & Drinks. Online ordering is not available yet.</p>
-        </footer>
+        <CartProvider>
+          <a className="skip-link" href="#main">Skip to content</a>
+          <header className="site-header">
+            <Link className="brand" href="/" aria-label="AKOS home">AKOS</Link>
+            <nav className="main-nav" aria-label="Main navigation">
+              <Link className="nav-pill" href="/products/">Products</Link>
+              <Link className="nav-pill" href="/orders/">Orders</Link>
+              <CartLink />
+            </nav>
+            <Link className="account-pill" href="/account/">Account <span className="account-avatar" aria-hidden="true" /></Link>
+          </header>
+          <main id="main">{children}</main>
+          <footer className="site-footer">
+            <p>AKOS · Sweets & Drinks. Collection only; availability confirmed after ordering.</p>
+          </footer>
+        </CartProvider>
       </body>
     </html>
   );

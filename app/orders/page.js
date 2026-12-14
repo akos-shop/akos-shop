@@ -1,12 +1,111 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { money } from '../products-data.mjs';
+import { orderRequest, useAccount } from '../use-account';
+
+function AdminControls({ order, user, onSaved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function update(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    await save({ paymentStatus: form.get('paymentStatus'), collectionStatus: form.get('collectionStatus'), collectionNote: form.get('collectionNote') });
+  }
+
+  async function save(update) {
+    setBusy(true);
+    setError('');
+    try {
+      await orderRequest(user, 'PATCH', { id: order._id, ...update });
+      onSaved();
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="admin-controls">
+      <h3>Manage ticket</h3>
+      {error && <p role="alert">{error}</p>}
+      <p>Email notification: {order.notificationStatus === 'sent' ? 'Accepted by email service (delivery not guaranteed)' : order.notificationStatus}</p>
+      {order.notificationStatus !== 'sent' && <button disabled={busy} type="button" onClick={() => save({ action: 'retry-email' })}>Retry notification</button>}
+      <form onSubmit={update}>
+        <fieldset disabled={busy}>
+          <legend>Admin only</legend>
+          <p><label>Payment <select name="paymentStatus" defaultValue={order.paymentStatus}>
+            <option>{order.paymentMethod === 'cash' ? 'Cash due' : 'Awaiting transfer'}</option><option>Paid</option>
+          </select></label></p>
+          <p><label>Collection <select name="collectionStatus" defaultValue={order.collectionStatus}>
+            {['Not scheduled', 'Ready for collection', 'Collected', 'Cancelled'].map((status) => <option key={status}>{status}</option>)}
+          </select></label></p>
+          <p><label>Collection instructions <textarea name="collectionNote" maxLength={300} defaultValue={order.collectionNote} /></label></p>
+          <p>Only mark Paid after receiving cash or checking the actual bank transfer. Email the customer yourself when collection is arranged.</p>
+          <button type="submit">{busy ? 'Saving…' : 'Save ticket status'}</button>
+        </fieldset>
+      </form>
+    </div>
+  );
+}
 
 export default function OrdersPage() {
+  const { user, loading, error: authError } = useAccount();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [all, setAll] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    setError('');
+    if (user) orderRequest(user, 'GET', undefined, all).then((result) => {
+      if (active) setData({ ...result, owner: user.uid });
+    }).catch((failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [user, all, revision]);
+
+  const tickets = data?.owner === user?.uid ? data : null;
   return (
     <>
-      <h1>Orders</h1>
-      <p>Online ordering is not available yet. This website cannot submit, save or track orders.</p>
-      <p>No order history is connected to this page.</p>
-      <p><Link href="/products/">View products and prices</Link></p>
+      <h1>Order Tickets</h1>
+      {(error || authError) && <p role="alert">{error || authError}</p>}
+      {loading ? <p>Checking sign-in…</p> : !user ? <p><Link href="/account/">Sign in</Link> to view your tickets.</p> : (
+        <>
+          <div className="ticket-toolbar">
+            <button type="button" onClick={() => setRevision((value) => value + 1)}>Refresh tickets</button>{' '}
+            {tickets?.orders.length > 0 && <button type="button" onClick={() => window.print()}>Print tickets</button>}{' '}
+            {tickets?.admin && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show my tickets' : 'Manage all tickets'}</button>}
+          </div>
+          {!tickets && !error && <p>Loading tickets…</p>}
+          {tickets?.orders.length === 0 && <p>No tickets yet. <Link href="/products/">Browse products</Link></p>}
+          {tickets?.orders.map((order) => (
+            <article className="order-ticket" id={order._id} key={`${order._id}-${revision}`}>
+              <h2>{order._id}</h2>
+              <p><strong>{order.name}</strong> · {order.email}</p>
+              <p>Placed: {new Date(order.createdAt).toLocaleString('en-GB', { timeZone: 'Europe/London' })} (UK time)</p>
+              <ul>{order.items.map((item) => <li key={item.id}>{item.quantity} × {item.name} — {money(item.price * item.quantity)}</li>)}</ul>
+              <p className="ticket-total">Total: <strong>{money(order.total)}</strong></p>
+              <p>Payment: <strong>{order.paymentStatus}</strong> ({order.paymentMethod === 'cash' ? 'cash on collection' : 'bank transfer'})</p>
+              <p>Collection: <strong>{order.collectionStatus}</strong></p>
+              <p>{order.collectionNote || 'Collection day not arranged yet. We will contact you at your account email with our next available collection day.'}</p>
+              {order.paymentMethod === 'cash' && order.paymentStatus !== 'Paid' && <p>Bring {money(order.total)} in cash and show this ticket when collecting.</p>}
+              {order.paymentMethod === 'bank' && order.paymentStatus !== 'Paid' && order.collectionStatus !== 'Cancelled' && (
+                tickets.bank ? <section className="bank-instructions">
+                  <h3>Bank transfer instructions</h3>
+                  <p>Account name: {tickets.bank.name}<br />Sort code: {tickets.bank.sortCode}<br />Account number: {tickets.bank.accountNumber}</p>
+                  <p>Amount: {money(order.total)}<br />Reference: <strong>{order._id}</strong></p>
+                  <p>Your ticket will only be marked paid after the transfer has been checked. A screenshot is not payment confirmation.</p>
+                </section> : <p>Bank instructions are unavailable. Do not transfer money until the shop confirms the details.</p>
+              )}
+              <p className="ticket-small">Keep this ticket or a screenshot. Tickets are private to your account and the shop admin. Collection is subject to stock confirmation.</p>
+              {tickets.admin && all && <AdminControls order={order} user={user} onSaved={() => setRevision((value) => value + 1)} />}
+            </article>
+          ))}
+          {tickets?.orders.length === 100 && <p>Showing the latest 100 tickets.</p>}
+        </>
+      )}
     </>
   );
 }

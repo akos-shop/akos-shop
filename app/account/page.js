@@ -87,7 +87,8 @@ export default function AccountPage() {
           <button type="button" disabled={busy} onClick={() => runAuth(() => signOut(getClientAuth()))}>
             {busy ? 'Please wait…' : 'Sign out'}
           </button>
-          <p>Online ordering and order history are not available yet.</p>
+          <p>Your collection tickets and payment statuses are available on the Orders page.</p>
+          <details><summary>Account setup information</summary><p>Your Firebase user ID: <code>{user.uid}</code></p><p>The shop owner can use their own ID for the server-only ADMIN_FIREBASE_UID setting. This ID is not a password.</p></details>
         </>
       ) : (
         <>

@@ -1,0 +1,162 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: dark;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #fff;
+  background: #535353;
+}
+
+body {
+  margin: 0 auto;
+  padding: 10px 16px 20px;
+  max-width: 1500px;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 25%, #696969 0, #535353 75%);
+}
+
+a { color: inherit; }
+button, input { font: inherit; }
+button, .nav-pill, .account-pill { border: 2px solid #303030; }
+button { padding: 10px 20px; border-radius: 28px; background: #387d81; color: white; font-weight: 700; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button:not(:disabled):hover { background: #2b6266; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #f4f75e; outline-offset: 4px; }
+
+.skip-link { position: fixed; top: -100px; left: 20px; z-index: 2; background: #222; padding: 12px; }
+.skip-link:focus { top: 12px; }
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 5px 14px;
+  min-height: 72px;
+  border: 2px solid #252525;
+  border-radius: 44px;
+  background: linear-gradient(110deg, #777, #606060);
+  box-shadow: inset 0 1px 2px #ffffff25;
+}
+
+.brand {
+  text-decoration: none;
+  font-size: clamp(28px, 3.8vw, 48px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  line-height: 1;
+  padding-right: 12px;
+  border-right: 6px solid #141414;
+  text-shadow: 2px 3px #c3c3c3, 4px 6px #898989;
+}
+
+.main-nav { display: flex; align-items: center; gap: 14px; }
+.nav-pill, .account-pill { text-decoration: none; font-size: 18px; font-weight: 700; background: linear-gradient(125deg, #858585, #969696); box-shadow: inset 0 1px 3px #ffffff30; }
+.nav-pill { padding: 13px 18px; border-radius: 32px; }
+.nav-pill:hover, .account-pill:hover { background: #777; }
+.account-pill { display: flex; align-items: center; gap: 14px; margin-left: auto; border-radius: 35px; padding: 4px 10px 4px 18px; }
+.account-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(100deg, #777, #858585); box-shadow: 9px 0 0 #a5a5a5; margin-right: 5px; }
+
+main { margin-top: 10px; }
+.catalogue, main:has(> h1) {
+  border: 2px solid #292929;
+  border-radius: 62px;
+  padding: 8px 32px 14px;
+  background: linear-gradient(135deg, #666, #5d5d5d);
+  box-shadow: 0 16px 30px #22222228;
+}
+
+h1 { font-size: clamp(30px, 4vw, 48px); text-align: center; margin: 0 0 4px; line-height: 1.2; }
+.product-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.product-card { min-width: 0; }
+.product-photo { height: clamp(180px, 22vw, 285px); overflow: hidden; border: 2px solid #303030; border-bottom: 0; border-radius: 72px 72px 0 0; background: #fff; }
+.product-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.drink-photo img { object-fit: contain; }
+.product-name, .product-price { color: #080808; background: linear-gradient(105deg, #ffe955, #e2f568); border: 2px solid #464636; box-shadow: 3px 4px 0 #33333360; }
+.product-name { display: flex; align-items: center; justify-content: center; min-height: 60px; margin: 0; padding: 8px 4px; font-size: clamp(16px, 1.6vw, 22px); text-align: center; }
+.product-price { text-align: center; font-size: 23px; padding: 8px 3px; margin: 3px 0 20px; }
+.product-price em { font-weight: 400; }
+.product-action { width: 100%; min-height: 58px; border-radius: 36px; font-size: clamp(17px, 1.8vw, 24px); padding: 9px 5px; margin-bottom: 14px; box-shadow: inset 0 1px 2px #ffffff20; }
+.cart-button { background: linear-gradient(110deg, #6983ab, #42838b); }
+.buy-button { background: linear-gradient(110deg, #269d72, #2e6460); }
+.product-action:disabled { color: #fff; opacity: 1; }
+.catalogue-notice { font-size: 13px; color: #eee; text-align: center; margin: 0; line-height: 1.5; }
+.site-footer { text-align: center; color: #ededed; font-size: 12px; margin-top: 18px; }
+
+main:has(> h1) { padding: 24px 32px 32px; max-width: 800px; margin: 18px auto 0; }
+main:has(> h1) h1 { margin-bottom: 20px; }
+fieldset { border: 1px solid #aaa; border-radius: 18px; padding: 16px; }
+input { max-width: 100%; padding: 10px; border: 1px solid #aaa; border-radius: 8px; background: #303030; color: #fff; }
+form label { display: inline-block; width: 95px; margin-bottom: 6px; }
+[role='alert'] { background: #6b2222; padding: 14px; border-radius: 10px; }
+
+.cart-count { display: inline-block; min-width: 22px; text-align: center; border-radius: 20px; background: #414141; padding: 2px 5px; font-size: 13px; }
+.cart-feedback { min-height: 20px; text-align: center; margin: 0 0 8px; font-size: 14px; }
+.cart-items { list-style: none; padding: 0; margin: 0; }
+.cart-item { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid #929292; }
+.cart-item img { border-radius: 14px; object-fit: cover; background: white; }
+.cart-item-details { flex: 1; min-width: 140px; }
+.cart-item h2 { font-size: 20px; margin: 0; }
+.cart-item p { margin: 8px 0; }
+.quantity-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.quantity-controls button { padding: 5px 12px; min-width: 36px; min-height: 36px; }
+.quantity-controls .remove-item { background: #5c3434; font-size: 14px; }
+.line-total { margin-left: auto; }
+.cart-total { text-align: right; font-size: 24px; }
+
+@media (min-width: 1500px) {
+  .product-photo { height: 300px; }
+}
+
+@media (max-width: 950px) {
+  .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+  .product-photo { height: 240px; }
+  .catalogue { padding: 14px 22px 18px; border-radius: 40px; }
+  h1 { margin-bottom: 16px; }
+}
+
+@media (max-width: 600px) {
+  body { padding: 8px; }
+  .site-header { gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 28px; }
+  .brand { font-size: 30px; letter-spacing: 3px; border-right-width: 4px; }
+  .main-nav { order: 3; flex-basis: 100%; gap: 10px; }
+  .nav-pill { text-align: center; flex: 1; padding: 9px 8px; font-size: 14px; white-space: nowrap; }
+  .account-pill { font-size: 15px; padding-left: 12px; gap: 6px; }
+  .account-avatar { width: 30px; height: 30px; box-shadow: 5px 0 0 #a5a5a5; }
+  .catalogue { padding: 16px 12px; border-radius: 28px; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .product-photo { height: clamp(150px, 47vw, 260px); border-radius: 50px 50px 0 0; }
+  .product-name { font-size: 16px; min-height: 57px; }
+  .product-price { font-size: 20px; margin-bottom: 12px; }
+  .product-action { font-size: 17px; min-height: 46px; margin-bottom: 10px; }
+  .catalogue-notice { margin-top: 10px; }
+  main:has(> h1) { padding: 20px 16px; border-radius: 28px; }
+}
+
+@media (max-width: 340px) {
+  .product-grid { grid-template-columns: 1fr; }
+  .product-photo { height: 260px; }
+}
+
+.checkout-link { display: inline-block; padding: 12px 20px; border: 2px solid #303030; border-radius: 30px; background: #276c58; font-weight: 700; text-decoration: none; }
+form .payment-option { display: inline; width: auto; line-height: 1.6; }
+.payment-option input { width: auto; margin-right: 8px; }
+.order-ticket { margin: 20px 0; padding: 20px; border: 2px solid #b7b7a3; border-radius: 22px; background: #424242; overflow-wrap: anywhere; scroll-margin-top: 20px; }
+.order-ticket:target { outline: 3px solid #eef260; }
+.order-ticket h2 { font-size: 18px; }
+.ticket-total { font-size: 24px; }
+.ticket-small { color: #ddd; font-size: 13px; }
+.bank-instructions { border: 1px solid #999; border-radius: 16px; padding: 14px; }
+.admin-controls { border-top: 1px solid #999; margin-top: 24px; padding-top: 12px; }
+.admin-controls label { display: block; width: auto; }
+select, textarea { max-width: 100%; font: inherit; padding: 8px; background: #242424; color: white; border: 1px solid #aaa; border-radius: 6px; }
+textarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; }
+.ticket-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media print {
+  :root, body { background: white; color: black; }
+  .site-header, .site-footer, .skip-link, .ticket-toolbar, .admin-controls { display: none; }
+  main:has(> h1) { max-width: none; border: 0; box-shadow: none; background: white; }
+  .order-ticket { break-inside: avoid; background: white; color: black; border: 1px dashed black; }
+  .ticket-small { color: black; }
+}

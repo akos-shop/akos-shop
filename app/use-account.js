@@ -1,0 +1,28 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { getClientAuth } from './firebase';
+
+export function useAccount() {
+  const [account, setAccount] = useState({ user: null, loading: true, error: '' });
+  useEffect(() => {
+    try {
+      return onAuthStateChanged(getClientAuth(), (user) => setAccount({ user, loading: false, error: '' }), () => setAccount({ user: null, loading: false, error: 'Unable to check sign-in. Please reload.' }));
+    } catch {
+      setAccount({ user: null, loading: false, error: 'Unable to check sign-in. Please reload.' });
+    }
+  }, []);
+  return account;
+}
+
+export async function orderRequest(user, method = 'GET', body, all = false) {
+  const token = await user.getIdToken();
+  const result = await fetch(`/api/orders/${all ? '?all=true' : ''}`, {
+    method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store',
+  });
+  const data = await result.json();
+  if (!result.ok) throw new Error(data.error || 'The order service is unavailable.');
+  return data;
+}
