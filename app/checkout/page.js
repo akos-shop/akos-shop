@@ -51,7 +51,7 @@ export default function CheckoutPage() {
           <ul>{products.filter((product) => items[product.id]).map((product) => <li key={product.id}>{items[product.id]} × {product.name} — {money(product.price * items[product.id])}</li>)}</ul>
           <p className="cart-total">Total: <strong>{money(pence)}</strong></p>
           <p>Maximum 20 of each product and 40 items per order. Larger requests can be arranged directly.</p>
-          {!config ? <p>Checking availability…</p> : !config.enabled ? <p role="status">Ordering is not enabled yet. Database and notification setup is still being completed. No payment or order will be taken.</p> : null}
+          {!config ? <p>Checking availability…</p> : !config.enabled ? <p role="status">Ordering is temporarily unavailable while the shop connection is being checked. Your cart is saved. No payment or order will be taken; please try again later.</p> : null}
           <form onSubmit={submit}>
             <fieldset disabled={busy || !config?.enabled}>
               <legend>Collection ticket</legend>

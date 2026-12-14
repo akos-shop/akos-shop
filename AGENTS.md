@@ -5,7 +5,8 @@
 - Product assets live in `public/products/`; home and products reuse `app/product-grid.js`.
 - Product prices are in integer pence in `app/products-data.mjs`. Run `node --test app/cart.test.mjs` for cart calculation and saved-data validation tests.
 - Cart contents persist locally in this browser, not against Firebase accounts. A cart is not an order or stock reservation.
-- Run `npm ci`, `node --test app/cart.test.mjs lib/orders.test.mjs`, and `npm run build`. Vercel runs Next.js server routes; this is no longer a static export. The legacy GitHub Pages build is disabled.
+- Run `npm ci`, `node --test app/cart.test.mjs lib/*.test.mjs`, and `npm run build`. Vercel runs Next.js server routes; this is no longer a static export. The legacy GitHub Pages build is disabled.
+- Checkout availability verifies a MongoDB ping, cached for 30 seconds. Local connectivity does not establish Vercel connectivity. Diagnostics must use only allowlisted error categories, never raw errors, server addresses or connection strings.
 - Vercel serves this project at the domain root; use Next.js Link for internal navigation.
 - Firebase Authentication handles Google and email/password accounts. The Firebase web config is public; never add admin credentials or MongoDB connection strings to client code.
 - Orders use verified Firebase ID tokens and MongoDB. Only ADMIN_FIREBASE_UID can list all tickets or change payment/collection status. Never trust client prices or payment claims.
