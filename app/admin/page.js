@@ -56,7 +56,8 @@ function OfferManager({ user, onError }) {
 
   async function assign(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const form = new FormData(target);
     const body = {
       uid: form.get('uid'), type, days: Number(form.get('days')),
       ...(type === 'coupon'
@@ -67,7 +68,7 @@ function OfferManager({ user, onError }) {
     onError('');
     try {
       await discountRequest(user, 'POST', body);
-      event.currentTarget.reset();
+      target.reset();
       await load();
     } catch (failure) { onError(failure.message); }
     finally { setBusy(false); }
