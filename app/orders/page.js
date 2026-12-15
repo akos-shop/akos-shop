@@ -117,7 +117,8 @@ export default function OrdersPage() {
           <div className="ticket-toolbar">
             <button type="button" onClick={() => setRevision((value) => value + 1)}>Refresh tickets</button>{' '}
             {tickets?.orders.length > 0 && <button type="button" onClick={() => window.print()}>Print tickets</button>}{' '}
-            {tickets?.admin && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show my tickets' : 'Manage all tickets'}</button>}
+            {tickets?.admin && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show my tickets' : 'Manage all tickets'}</button>}{' '}
+            {tickets?.admin && <Link className="checkout-link" href="/admin/">Manage products</Link>}
           </div>
           {!tickets && !error && <p>Loading tickets…</p>}
           {tickets?.orders.length === 0 && <p>No tickets yet. <Link href="/products/">Browse products</Link></p>}

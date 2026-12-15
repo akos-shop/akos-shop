@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { cartTotals, normaliseCart, products } from './products-data.mjs';
+import { cartTotals, normaliseCart, products as fallbackProducts } from './products-data.mjs';
 
 const CartContext = createContext(null);
 const storageKey = 'akos-cart-v1';
@@ -11,6 +11,8 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState({});
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
+  const [products, setProducts] = useState(fallbackProducts);
+  const [productsReady, setProductsReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -19,6 +21,20 @@ export function CartProvider({ children }) {
       setNotice('Your saved cart could not be loaded. You can start a new cart.');
     }
     setReady(true);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/products/', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.products?.length) return;
+        setProducts(data.products);
+        setItems((current) => normaliseCart(current, data.products));
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setProductsReady(true); });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -32,16 +48,17 @@ export function CartProvider({ children }) {
 
   function setQuantity(id, quantity) {
     if (!ready || !products.some((product) => product.id === id)) return;
-    setItems((current) => normaliseCart({ ...current, [id]: quantity }));
+    setItems((current) => normaliseCart({ ...current, [id]: quantity }, products));
   }
 
   function addItem(id) {
-    if (!ready || !products.some((product) => product.id === id)) return;
-    setItems((current) => normaliseCart({ ...current, [id]: (current[id] || 0) + 1 }));
+    const product = products.find((entry) => entry.id === id);
+    if (!ready || !product || product.stock === 0) return;
+    setItems((current) => normaliseCart({ ...current, [id]: (current[id] || 0) + 1 }, products));
   }
 
   return (
-    <CartContext.Provider value={{ items, ready, notice, addItem, setQuantity, ...cartTotals(items) }}>
+    <CartContext.Provider value={{ items, ready, productsReady, notice, products, addItem, setQuantity, ...cartTotals(items, products) }}>
       {children}
     </CartContext.Provider>
   );

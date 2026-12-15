@@ -3,10 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '../cart-provider';
-import { money, products } from '../products-data.mjs';
+import { money } from '../products-data.mjs';
 
 export default function CartPage() {
-  const { items, ready, notice, count, pence, setQuantity } = useCart();
+  const { items, ready, notice, count, pence, products, setQuantity } = useCart();
 
   return (
     <>
@@ -19,7 +19,7 @@ export default function CartPage() {
           <ul className="cart-items">
             {products.filter((product) => items[product.id]).map((product) => (
               <li className="cart-item" key={product.id}>
-                <Image src={`/products/${product.id}.webp`} alt={product.name} width={70} height={85} />
+                {product.image ? <Image src={product.image} alt={product.name} width={70} height={85} /> : <span className="cart-thumb" aria-hidden="true">{product.name.slice(0, 1)}</span>}
                 <div className="cart-item-details">
                   <h2>{product.name}</h2>
                   <p>{money(product.price)} /{product.unit}</p>

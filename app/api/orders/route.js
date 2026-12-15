@@ -1,4 +1,5 @@
 import { authenticate, bankDetails, database, failure, notifyOrder, orderId, response } from '../../../lib/order-server.mjs';
+import { catalogue } from '../../../lib/product-server.mjs';
 import { checkoutAgreement, customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
 
 export const runtime = 'nodejs';
@@ -26,7 +27,7 @@ export async function POST(request) {
     if (!input || typeof input !== 'object') throw new OrderError('Invalid request.');
     if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.requestId)) throw new OrderError('Invalid checkout reference.');
     if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 80) throw new OrderError('Enter your name (80 characters maximum).');
-    const items = orderItems(input.items);
+    const items = orderItems(input.items, await catalogue());
     const agreement = checkoutAgreement(input);
     const status = paymentStatus(agreement.paymentMethod);
     if (agreement.paymentMethod === 'bank' && !bankDetails()) throw new OrderError('Bank transfer is not enabled yet. You can reserve and pay cash instead.');

@@ -3,7 +3,8 @@
 - Match the supplied AKOS mockup with plain responsive CSS: grey rounded panels, yellow price/name strips, blue cart buttons and green buy buttons. No CSS framework.
 - Label sweet prices per bag, not by a fixed piece count. The stocked drink is Diet Pepsi.
 - Product assets live in `public/products/`; home and products reuse `app/product-grid.js`.
-- Product prices are in integer pence in `app/products-data.mjs`. Run `node --test app/cart.test.mjs` for cart calculation and saved-data validation tests.
+- Products live in the MongoDB `products` collection, seeded from `app/products-data.mjs` on first load (which is also the offline fallback). The owner manages them at `/admin/` via `/api/products/` (admin-only POST/PATCH; public GET). Validation is in `lib/product-model.mjs`, storage in `lib/product-server.mjs`.
+- Product prices are integer pence. `stock` is `null` (untracked), `0` (sold out — orders are rejected) or a count shown as a low-stock badge. Run `node --test app/cart.test.mjs` for cart calculation and saved-data validation tests.
 - Cart contents persist locally in this browser, not against Firebase accounts. A cart is not an order or stock reservation.
 - Run `npm ci`, `node --test app/cart.test.mjs lib/*.test.mjs`, and `npm run build`. Vercel runs Next.js server routes; this is no longer a static export. The legacy GitHub Pages build is disabled.
 - Checkout availability verifies a MongoDB ping, cached for 30 seconds. Local connectivity does not establish Vercel connectivity. Diagnostics must use only allowlisted error categories, never raw errors, server addresses or connection strings.

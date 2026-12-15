@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../cart-provider';
-import { money, products } from '../products-data.mjs';
+import { money } from '../products-data.mjs';
 import { orderRequest, useAccount } from '../use-account';
 import BankTransferGuide from '../bank-transfer-guide';
 import { bankOptions, bankTransferStatus, refundPolicy, refundPolicyVersion } from '../checkout-rules.mjs';
 
 export default function CheckoutPage() {
-  const { items, count, pence, ready, setQuantity } = useCart();
+  const { items, count, pence, ready, products, setQuantity } = useCart();
   const { user, loading, error: authError } = useAccount();
   const [config, setConfig] = useState(null);
   const [error, setError] = useState('');

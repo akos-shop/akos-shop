@@ -1,0 +1,28 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useCart } from './cart-provider';
+
+export default function ProductActions({ product, onAdded }) {
+  const { addItem, items, ready } = useCart();
+  const router = useRouter();
+  const soldOut = product.stock === 0;
+  const atLimit = !soldOut && items[product.id] >= 99;
+  const disabled = !ready || soldOut || atLimit;
+
+  function add() {
+    addItem(product.id);
+    onAdded?.(product);
+  }
+
+  return (
+    <>
+      <button className="product-action cart-button" type="button" disabled={disabled} onClick={add} aria-label={`Add ${product.name} to cart`}>
+        {soldOut ? 'Sold Out' : atLimit ? 'Cart Limit Reached' : 'Add To Cart'}
+      </button>
+      <button className="product-action buy-button" type="button" disabled={disabled} onClick={() => { add(); router.push('/checkout/'); }} aria-label={`Add ${product.name} and go to checkout`}>
+        {soldOut ? 'Sold Out' : 'Buy Now'}
+      </button>
+    </>
+  );
+}
