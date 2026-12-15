@@ -57,11 +57,12 @@ export default function AdminPage() {
 
   async function submit(event, method, wrap) {
     event.preventDefault();
+    const target = event.currentTarget;
     setBusy(true);
     setError('');
     try {
-      await productRequest(user, method, wrap(new FormData(event.currentTarget)));
-      event.currentTarget.reset();
+      await productRequest(user, method, wrap(new FormData(target)));
+      target.reset();
       await load();
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
