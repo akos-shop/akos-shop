@@ -1,5 +1,5 @@
 import { authenticate, bankDetails, database, failure, notifyOrder, orderId, response } from '../../../lib/order-server.mjs';
-import { customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
+import { checkoutAgreement, customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
 
 export const runtime = 'nodejs';
 
@@ -27,8 +27,9 @@ export async function POST(request) {
     if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.requestId)) throw new OrderError('Invalid checkout reference.');
     if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 80) throw new OrderError('Enter your name (80 characters maximum).');
     const items = orderItems(input.items);
-    const status = paymentStatus(input.paymentMethod);
-    if (input.paymentMethod === 'bank' && !bankDetails()) throw new OrderError('Bank transfer is not enabled yet. You can reserve and pay cash instead.');
+    const agreement = checkoutAgreement(input);
+    const status = paymentStatus(agreement.paymentMethod);
+    if (agreement.paymentMethod === 'bank' && !bankDetails()) throw new OrderError('Bank transfer is not enabled yet. You can reserve and pay cash instead.');
     const db = await database();
     const orders = db.collection('orders');
     const id = orderId(user.uid, input.requestId);
@@ -44,7 +45,7 @@ export async function POST(request) {
     const order = {
       _id: id, uid: user.uid, name: input.name.trim(), email: user.email, items,
       total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-      paymentMethod: input.paymentMethod, paymentStatus: status,
+      ...agreement, refundPolicyAcceptedAt: now, collectionAcceptedAt: now, paymentStatus: status,
       collectionStatus: 'Not scheduled', collectionNote: '', createdAt: now, notificationStatus: 'pending',
     };
     await orders.insertOne(order);

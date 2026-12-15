@@ -152,6 +152,13 @@ form .payment-option { display: inline; width: auto; line-height: 1.6; }
 select, textarea { max-width: 100%; font: inherit; padding: 8px; background: #242424; color: white; border: 1px solid #aaa; border-radius: 6px; }
 textarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; }
 .ticket-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.checkout-box { margin: 22px 0; padding: 18px; border: 2px solid #c7c7a2; background: #444; }
+.checkout-box legend { font-size: 18px; font-weight: 700; }
+.refund-box { border-color: #e6e86a; }
+.bank-check-box { border-color: #8bbdc8; }
+.bank-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 14px 0; }
+form .bank-options .payment-option { display: flex; align-items: flex-start; gap: 6px; padding: 9px; background: #303030; border-radius: 8px; }
+.bank-options input { flex-shrink: 0; margin-top: 5px; }
 .cancel-controls { margin-top: 18px; }
 .cancel-controls > button { background: #714040; }
 .bank-guide { margin: 16px 0; padding: 14px; border: 1px solid #aaa; border-radius: 12px; line-height: 1.5; }

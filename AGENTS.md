@@ -15,6 +15,8 @@
 - Store only name, account email and order information. Bank-transfer instructions are visible only in authenticated ticket responses. Confirm transfers manually before marking Paid.
 - Customers can cancel only their own uncollected tickets. Paid orders or transfers reported sent become Cancellation requested; never automatically change payment status or claim a refund. Atomic ticket updates match owner and prior statuses.
 - Bank-transfer guidance in app/bank-transfer-guide.js is non-exhaustive and account-specific; keep provider source links and do not label all youth/prepaid accounts as compatible.
+- app/checkout-rules.mjs shares refund wording/version and bank self-check rules between checkout and server validation. The separate refund checkbox and collection checkbox are mandatory; save the policy version and acceptance time.
+- Transfer availability is customer-declared, not bank-verified. Rooster child cards and accounts without outgoing transfers fall back to cash only with explicit acknowledgement. Monzo Under 16s requires confirmed 13+ age, enabled transfers and ID checks. Never request bank credentials.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
