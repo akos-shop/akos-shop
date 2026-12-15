@@ -9,6 +9,7 @@ import {
   onAuthStateChanged,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -177,20 +178,34 @@ function NameEditor({ user }) {
 function PasswordEditor({ user }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [needsReset, setNeedsReset] = useState(false);
 
   async function save(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const current = form.get('currentPassword');
-    const next = form.get('newPassword');
+    const next = new FormData(event.currentTarget).get('newPassword');
     event.currentTarget.reset();
     setBusy(true);
     setMessage('');
     try {
-      await reauthenticate(user, current);
       await updatePassword(user, next);
       setMessage('Password changed.');
-    } catch (failure) { setMessage(authErrors[failure.code] || failure.message || 'Unable to change your password.'); }
+    } catch (failure) {
+      if (failure.code === 'auth/requires-recent-login') {
+        setNeedsReset(true);
+        setMessage('For security, this needs a fresh sign-in. You can get a reset link emailed to you instead.');
+      } else {
+        setMessage(authErrors[failure.code] || failure.message || 'Unable to change your password.');
+      }
+    } finally { setBusy(false); }
+  }
+
+  async function emailReset() {
+    setBusy(true);
+    setMessage('');
+    try {
+      await sendPasswordResetEmail(getClientAuth(), user.email);
+      setMessage('Reset link sent — check your email inbox and spam.');
+    } catch (failure) { setMessage(authErrors[failure.code] || 'Unable to send the reset email.'); }
     finally { setBusy(false); }
   }
 
@@ -198,11 +213,10 @@ function PasswordEditor({ user }) {
     <fieldset>
       <legend>Change password</legend>
       <form onSubmit={save}>
-        <p><label htmlFor="current-pw">Current password</label>{' '}
-          <input id="current-pw" name="currentPassword" type="password" autoComplete="current-password" required /></p>
         <p><label htmlFor="new-pw">New password</label>{' '}
           <input id="new-pw" name="newPassword" type="password" autoComplete="new-password" minLength={6} required /></p>
         <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
+        {needsReset && <> <button type="button" disabled={busy} onClick={emailReset}>Email me a reset link</button></>}
         {message && <p role="status">{message}</p>}
       </form>
     </fieldset>
@@ -279,6 +293,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [register, setRegister] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     try {
@@ -293,16 +308,24 @@ export default function AccountPage() {
     }
   }, []);
 
-  async function runAuth(action) {
+  async function runAuth(action, success = '') {
     setError('');
+    setNotice('');
     setBusy(true);
     try {
       await action();
+      setNotice(success);
     } catch (failure) {
       setError(authErrors[failure.code] || 'Unable to complete sign-in. Please try again.');
     } finally {
       setBusy(false);
     }
+  }
+
+  function forgotPassword() {
+    const email = document.getElementById('email').value.trim();
+    if (!email) { setError('Enter your email above first, then use Forgot password.'); return; }
+    runAuth(() => sendPasswordResetEmail(getClientAuth(), email), 'Password reset link sent — check your inbox and spam.');
   }
 
   function submitEmail(event) {
@@ -335,6 +358,7 @@ export default function AccountPage() {
     <>
       <h1>Account</h1>
       {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       {loading ? (
         <>
           {!error && <p role="status">Checking your sign-in status…</p>}
@@ -378,6 +402,7 @@ export default function AccountPage() {
               </p>
               {register && <p>Use at least 6 characters, or more if required by the password policy.</p>}
               <button type="submit">{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
+              {!register && <> <button type="button" disabled={busy} onClick={forgotPassword}>Forgot password?</button></>}
             </fieldset>
           </form>
           <p>
