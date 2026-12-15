@@ -1,5 +1,5 @@
 import { authenticate, failure, response } from '../../../lib/order-server.mjs';
-import { catalogue, createProduct, setProductActive, updateProduct } from '../../../lib/product-server.mjs';
+import { adjustStock, catalogue, createProduct, setProductActive, updateProduct } from '../../../lib/product-server.mjs';
 import { OrderError } from '../../../lib/order-model.mjs';
 
 export const runtime = 'nodejs';
@@ -40,6 +40,10 @@ export async function PATCH(request) {
     if (input.action === 'retire' || input.action === 'restore') {
       await setProductActive(input.id, input.action === 'restore');
       return response({ ok: true });
+    }
+    if (input.action === 'stock') {
+      const product = await adjustStock(input.id, input.delta);
+      return response({ product });
     }
     const product = await updateProduct(input.id, input);
     return response({ product });

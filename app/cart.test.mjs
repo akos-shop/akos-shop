@@ -26,3 +26,12 @@ test('saved quantities are capped and valid carts survive JSON storage', () => {
   const items = { 'blue-mix': 4 };
   assert.deepEqual(normaliseCart(JSON.parse(JSON.stringify(items))), items);
 });
+
+test('quantities clamp to tracked stock and sold-out items drop out', () => {
+  const list = [
+    { id: 'tracked', stock: 2 },
+    { id: 'untracked', stock: null },
+    { id: 'gone', stock: 0 },
+  ];
+  assert.deepEqual(normaliseCart({ tracked: 5, untracked: 50, gone: 3 }, list), { tracked: 2, untracked: 50 });
+});

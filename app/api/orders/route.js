@@ -1,5 +1,5 @@
 import { authenticate, bankDetails, database, failure, notifyOrder, orderId, response } from '../../../lib/order-server.mjs';
-import { catalogue } from '../../../lib/product-server.mjs';
+import { catalogue, releaseStock, reserveStock } from '../../../lib/product-server.mjs';
 import { checkoutAgreement, customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
 
 export const runtime = 'nodejs';
@@ -49,7 +49,13 @@ export async function POST(request) {
       ...agreement, refundPolicyAcceptedAt: now, collectionAcceptedAt: now, paymentStatus: status,
       collectionStatus: 'Not scheduled', collectionNote: '', createdAt: now, notificationStatus: 'pending',
     };
-    await orders.insertOne(order);
+    await reserveStock(items);
+    try {
+      await orders.insertOne(order);
+    } catch (error) {
+      await releaseStock(items).catch(() => {});
+      throw error;
+    }
     try {
       await notifyOrder(order);
       order.notificationStatus = 'sent';
@@ -75,6 +81,7 @@ export async function PATCH(request) {
       if (update.collectionStatus === order.collectionStatus) return response({ ok: true, collectionStatus: order.collectionStatus });
       const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...update, updatedAt: new Date(), customerReportedTransfer: input.transferSent === true, cancellationNotificationStatus: 'pending' } });
       if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
+      if (update.collectionStatus === 'Cancelled') await releaseStock(order.items).catch(() => {});
       let cancellationNotificationStatus = 'sent';
       try { await notifyOrder({ ...order, ...update }, 'cancellation'); } catch { cancellationNotificationStatus = 'failed'; }
       await orders.updateOne({ _id: order._id }, { $set: { cancellationNotificationStatus } });
@@ -86,8 +93,10 @@ export async function PATCH(request) {
       await notifyOrder(order, cancellation ? 'cancellation' : 'created');
       await orders.updateOne({ _id: order._id }, { $set: { [cancellation ? 'cancellationNotificationStatus' : 'notificationStatus']: 'sent' } });
     } else {
-      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...validateUpdate(order, input), updatedAt: new Date() } });
+      const update = validateUpdate(order, input);
+      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...update, updatedAt: new Date() } });
       if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
+      if (update.collectionStatus === 'Cancelled' && order.collectionStatus !== 'Cancelled') await releaseStock(order.items).catch(() => {});
     }
     return response({ ok: true });
   } catch (error) { return failure(error); }

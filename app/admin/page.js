@@ -67,10 +67,10 @@ export default function AdminPage() {
     finally { setBusy(false); }
   }
 
-  async function act(id, action) {
+  async function act(id, action, extra = {}) {
     setBusy(true);
     setError('');
-    try { await productRequest(user, 'PATCH', { id, action }); await load(); }
+    try { await productRequest(user, 'PATCH', { id, action, ...extra }); await load(); }
     catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -100,6 +100,19 @@ export default function AdminPage() {
       {data.products.map((product) => (
         <section className={`order-ticket admin-product${product.active === false ? ' retired' : ''}`} key={product.id}>
           <h2>{product.name} <span className="ticket-small">{product.id} · {money(product.price)} /{product.unit} · {product.category}{product.active === false ? ' · retired' : ''}</span></h2>
+          <div className="stock-controls">
+            {product.stock === null ? (
+              <span className="ticket-small">Stock not tracked — set a number via Edit to enforce limits.</span>
+            ) : (
+              <>
+                <span className="ticket-small">Stock: <strong className={product.stock === 0 ? 'stock-zero' : ''}>{product.stock}</strong></span>
+                <button type="button" disabled={busy || product.stock === 0} onClick={() => act(product.id, 'stock', { delta: -1 })} aria-label={`Remove one ${product.name} from stock`}>−1</button>
+                <button type="button" disabled={busy} onClick={() => act(product.id, 'stock', { delta: 1 })} aria-label={`Add one ${product.name} to stock`}>+1</button>
+                <button type="button" disabled={busy} onClick={() => act(product.id, 'stock', { delta: 10 })} aria-label={`Add ten ${product.name} to stock`}>+10</button>
+                {product.stock === 0 && <span className="stock-badge sold-out">Sold out</span>}
+              </>
+              )}
+          </div>
           <details className="bank-guide">
             <summary>Edit product</summary>
             <form onSubmit={(event) => submit(event, 'PATCH', (form) => productPayload(form, product.id))}>

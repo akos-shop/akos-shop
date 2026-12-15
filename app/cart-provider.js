@@ -28,7 +28,7 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/products/', { cache: 'no-store' })
+    const refresh = () => fetch('/api/products/', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data?.products?.length) return;
@@ -37,7 +37,15 @@ export function CartProvider({ children }) {
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setProductsReady(true); });
-    return () => { cancelled = true; };
+    refresh();
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
   useEffect(() => {

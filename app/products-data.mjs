@@ -8,9 +8,11 @@ export const products = [
 
 export function normaliseCart(value, list = products) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return Object.fromEntries(list.flatMap(({ id }) => {
+  return Object.fromEntries(list.flatMap(({ id, stock }) => {
     const quantity = value[id];
-    return Number.isInteger(quantity) && quantity > 0 ? [[id, Math.min(quantity, 99)]] : [];
+    if (!Number.isInteger(quantity) || quantity <= 0) return [];
+    const cap = Number.isInteger(stock) ? stock : 99;
+    return cap > 0 ? [[id, Math.min(quantity, cap)]] : [];
   }));
 }
 

@@ -230,6 +230,10 @@ form label { display: inline-block; width: 95px; margin-bottom: 6px; }
 
 .admin-add { margin-bottom: 22px; }
 .admin-product.retired { opacity: .6; }
+.stock-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.stock-controls button { padding: 4px 14px; min-height: 0; font-size: 14px; border-radius: 16px; }
+.stock-controls .stock-badge { position: static; }
+.stock-zero { color: #ff9d9d; }
 .admin-label { display: block; width: auto; margin: 10px 0 4px; font-size: 15px; }
 .admin-label input, .admin-label select { display: block; width: 100%; max-width: 420px; margin-top: 4px; }
 .admin-label textarea { max-width: 420px; }
