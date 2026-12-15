@@ -11,6 +11,7 @@ import {
 } from 'firebase/auth';
 import { getClientAuth } from '../firebase';
 import { readCachedPhoto, writeCachedPhoto } from '../account-avatar';
+import { PersonIcon } from '../icons';
 
 const themeKey = 'akos-theme';
 
@@ -85,7 +86,7 @@ function PhotoPicker({ user }) {
   return (
     <fieldset>
       <legend>Profile photo</legend>
-      <p className="avatar-preview"><span className="account-avatar">{photo ? <img src={photo} alt="Your profile photo" /> : null}</span></p>
+      <p className="avatar-preview"><span className="account-avatar">{photo ? <img src={photo} alt="Your profile photo" /> : <PersonIcon />}</span></p>
       <p>
         <label className="checkout-link">
           {busy ? 'Saving…' : photo ? 'Change photo' : 'Choose a photo'}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAccount } from './use-account';
+import { PersonIcon } from './icons';
 
 const cacheKey = (uid) => `akos-pfp:${uid}`;
 
@@ -46,7 +47,7 @@ export default function AccountAvatar() {
 
   return (
     <span className="account-avatar" aria-hidden="true">
-      {photo ? <img src={photo} alt="" /> : null}
+      {photo ? <img src={photo} alt="" /> : <PersonIcon />}
     </span>
   );
 }

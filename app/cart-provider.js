@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { cartTotals, normaliseCart, products as fallbackProducts } from './products-data.mjs';
+import { CartIcon } from './icons';
 
 const CartContext = createContext(null);
 const storageKey = 'akos-cart-v1';
@@ -70,5 +71,5 @@ export function useCart() {
 
 export function CartLink() {
   const { count } = useCart();
-  return <Link className="nav-pill" href="/cart/">Cart <span className="cart-count">{count}</span></Link>;
+  return <Link className="nav-pill" href="/cart/"><CartIcon /> <span>Cart <span className="cart-count">{count}</span></span></Link>;
 }
