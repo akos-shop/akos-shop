@@ -6,6 +6,22 @@ import { money } from '../products-data.mjs';
 import { orderRequest, useAccount } from '../use-account';
 import BankTransferGuide from '../bank-transfer-guide';
 
+const placedFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
+function formatPlaced(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'time unknown';
+  return placedFormat.format(date).replace(',', ' at').replace(/\s?(am|pm)$/i, (match) => match.trim().toLowerCase());
+}
+
 function CancelOrder({ order, user, onSaved }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -126,7 +142,7 @@ export default function OrdersPage() {
             <article className="order-ticket" id={order._id} key={`${order._id}-${revision}`}>
               <h2>{order._id}</h2>
               <p><strong>{order.name}</strong> · {order.email}</p>
-              <p>Placed: {new Date(order.createdAt).toLocaleString('en-GB', { timeZone: 'Europe/London' })} (UK time)</p>
+              <p>Placed: {formatPlaced(order.createdAt)} (UK time)</p>
               <ul>{order.items.map((item) => <li key={item.id}>{item.quantity} × {item.name} — {money(item.price * item.quantity)}</li>)}</ul>
               <p className="ticket-total">Total: <strong>{money(order.total)}</strong></p>
               <p>Payment: <strong>{order.paymentStatus}</strong> ({order.paymentMethod === 'cash' ? 'cash on collection' : 'bank transfer'})</p>
