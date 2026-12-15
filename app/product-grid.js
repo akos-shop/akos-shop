@@ -9,8 +9,9 @@ import { money } from './products-data.mjs';
 
 export function StockBadge({ stock }) {
   if (stock === 0) return <span className="stock-badge sold-out">Sold out</span>;
-  if (stock !== null && stock !== undefined && stock <= 5) return <span className="stock-badge low">Only {stock} left</span>;
-  return null;
+  if (stock === null || stock === undefined) return <span className="stock-badge untracked" title="Stock not tracked">⚠</span>;
+  if (stock <= 5) return <span className="stock-badge low">Only {stock} left</span>;
+  return <span className="stock-badge in-stock">{stock} in stock</span>;
 }
 
 export function ProductPhoto({ product, large = false }) {
