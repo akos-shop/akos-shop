@@ -1,6 +1,7 @@
 import { authenticate, bankDetails, database, failure, notifyOrder, orderId, response } from '../../../lib/order-server.mjs';
 import { catalogue, releaseStock, reserveStock } from '../../../lib/product-server.mjs';
 import { checkoutAgreement, customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
+import { applyOffer, describeOffer } from '../../../lib/discount-model.mjs';
 
 export const runtime = 'nodejs';
 
@@ -27,7 +28,8 @@ export async function POST(request) {
     if (!input || typeof input !== 'object') throw new OrderError('Invalid request.');
     if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.requestId)) throw new OrderError('Invalid checkout reference.');
     if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 80) throw new OrderError('Enter your name (80 characters maximum).');
-    const items = orderItems(input.items, await catalogue());
+    const catalogueList = await catalogue();
+    const items = orderItems(input.items, catalogueList);
     const agreement = checkoutAgreement(input);
     const status = paymentStatus(agreement.paymentMethod);
     if (agreement.paymentMethod === 'bank' && !bankDetails()) throw new OrderError('Bank transfer is not enabled yet. You can reserve and pay cash instead.');
@@ -49,14 +51,33 @@ export async function POST(request) {
       ...agreement, refundPolicyAcceptedAt: now, collectionAcceptedAt: now, paymentStatus: status,
       collectionStatus: 'Not scheduled', collectionNote: '', createdAt: now, notificationStatus: 'pending',
     };
-    const reserved = await reserveStock(items);
+    const candidates = await db.collection('discounts').find({ uid: user.uid, usedAt: null, expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).limit(5).toArray();
+    for (const candidate of candidates) {
+      const product = candidate.productId ? catalogueList.find((item) => item.id === candidate.productId) : null;
+      const attempt = applyOffer(order.items, { ...candidate, name: product?.name }, catalogueList);
+      if (!attempt) continue;
+      const claimed = await db.collection('discounts').findOneAndUpdate(
+        { _id: candidate._id, usedAt: null, expiresAt: { $gt: now } },
+        { $set: { usedAt: now } },
+        { returnDocument: 'after' },
+      );
+      if (!claimed) continue;
+      const saving = candidate.type === 'coupon' ? product.price * candidate.quantity : attempt.saving;
+      order.items = attempt.items;
+      order.total -= attempt.saving;
+      order.offer = { id: claimed._id, type: candidate.type, description: describeOffer({ ...candidate, name: product?.name }), saving };
+      break;
+    }
+    const reserved = await reserveStock(order.items);
     order.reservedStock = reserved;
     try {
       await orders.insertOne(order);
     } catch (error) {
       await releaseStock(reserved).catch(() => {});
+      if (order.offer) await db.collection('discounts').updateOne({ _id: order.offer.id }, { $set: { usedAt: null } }).catch(() => {});
       throw error;
     }
+    if (order.offer) await db.collection('discounts').updateOne({ _id: order.offer.id }, { $set: { orderId: id } }).catch(() => {});
     try {
       await notifyOrder(order);
       order.notificationStatus = 'sent';

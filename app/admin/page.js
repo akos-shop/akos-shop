@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { productRequest, useAccount } from '../use-account';
+import { discountRequest, productRequest, useAccount } from '../use-account';
 import { money } from '../products-data.mjs';
 import { categories, productImages, units } from '../../lib/product-model.mjs';
 
@@ -39,6 +39,119 @@ function ProductFields({ product = empty, showId = false }) {
       <p><label className="admin-label">Description <textarea name="description" maxLength={300} defaultValue={product.description} /></label></p>
     </>
   );
+}
+
+function OfferManager({ user, onError }) {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [type, setType] = useState('coupon');
+  const [scope, setScope] = useState('basket');
+
+  const load = useCallback(async () => {
+    try { setData(await discountRequest(user, 'GET', undefined, true)); }
+    catch (failure) { onError(failure.message); }
+  }, [user, onError]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function assign(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const body = {
+      uid: form.get('uid'), type, days: Number(form.get('days')),
+      ...(type === 'coupon'
+        ? { productId: form.get('productId'), quantity: Number(form.get('quantity')) }
+        : { percent: Number(form.get('percent')), scope, ...(scope === 'item' ? { productId: form.get('productId') } : {}) }),
+    };
+    setBusy(true);
+    onError('');
+    try {
+      await discountRequest(user, 'POST', body);
+      event.currentTarget.reset();
+      await load();
+    } catch (failure) { onError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  async function revoke(id) {
+    setBusy(true);
+    onError('');
+    try { await discountRequest(user, 'PATCH', { id, action: 'revoke' }); await load(); }
+    catch (failure) { onError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <section className="order-ticket">
+      <h2>Customers &amp; offers</h2>
+      {!data ? <p>Loading customers…</p> : (
+        <>
+          <details className="bank-guide" open>
+            <summary>Assign a discount or coupon</summary>
+            <form onSubmit={assign}>
+              <fieldset disabled={busy}>
+                <p><label className="admin-label">Customer <select name="uid" required>
+                  <option value="" disabled>Choose a registered customer</option>
+                  {(data.users || []).map((customer) => <option key={customer.uid} value={customer.uid}>{customer.name ? `${customer.name} — ` : ''}{customer.email}</option>)}
+                </select></label></p>
+                {!(data.users || []).length && <p className="ticket-small">No registered customers yet. Accounts appear here after they first sign in.</p>}
+                <p><label className="admin-label">Offer type <select value={type} onChange={(event) => setType(event.target.value)}>
+                  <option value="coupon">Coupon — free item</option>
+                  <option value="discount">Discount — percent off</option>
+                </select></label></p>
+                {type === 'coupon' ? (
+                  <>
+                    <p><label className="admin-label">Free item <select name="productId" required>
+                      {(data.products || []).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                    </select></label></p>
+                    <p><label className="admin-label">Quantity <input name="quantity" type="number" min="1" max="20" defaultValue="1" required /></label></p>
+                  </>
+                ) : (
+                  <>
+                    <p><label className="admin-label">Percent off <input name="percent" type="number" min="1" max="100" step="1" defaultValue="10" required /></label></p>
+                    <p><label className="admin-label">Applies to <select value={scope} onChange={(event) => setScope(event.target.value)}>
+                      <option value="basket">Their whole basket</option>
+                      <option value="any">Any one item</option>
+                      <option value="item">A specific item</option>
+                    </select></label></p>
+                    {scope === 'item' && <p><label className="admin-label">Item <select name="productId" required>
+                      {(data.products || []).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                    </select></label></p>}
+                  </>
+                )}
+                <p><label className="admin-label">Date of issue <input value={today} readOnly disabled /></label></p>
+                <p><label className="admin-label">Valid for (days) <input name="days" type="number" min="1" max="365" step="1" defaultValue="7" required /></label></p>
+                <p className="ticket-small">The offer applies automatically to the customer's next order while valid. Free items count towards stock.</p>
+                <button type="submit">{busy ? 'Saving…' : 'Assign offer'}</button>
+              </fieldset>
+            </form>
+          </details>
+          {data.discounts?.length > 0 && (
+            <ul className="cart-items">
+              {data.discounts.map((offer) => (
+                <li className="cart-item" key={offer.id}>
+                  <div className="cart-item-details">
+                    <p><strong>{offer.description}</strong> — {(data.users || []).find((customer) => customer.uid === offer.uid)?.email || 'customer'}</p>
+                    <p className="ticket-small">
+                      Issued {formatDay(offer.issuedAt)} · {offer.usedAt ? 'used' : new Date(offer.expiresAt) < new Date() ? 'expired or revoked' : `until ${formatDay(offer.expiresAt)}`}
+                      {offer.usedAt ? ` · used on ${offer.orderId || 'an order'}` : ''}
+                    </p>
+                  </div>
+                  {!offer.usedAt && new Date(offer.expiresAt) > new Date() && <button type="button" disabled={busy} onClick={() => revoke(offer.id)}>Revoke</button>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function formatDay(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'unknown' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
 }
 
 export default function AdminPage() {
@@ -87,6 +200,8 @@ export default function AdminPage() {
       <h1>Manage Products</h1>
       {error && <p role="alert">{error}</p>}
       <p>{data.products.length} products · changes apply to the shop immediately. Retired products stay on existing tickets.</p>
+
+      <OfferManager user={user} onError={setError} />
 
       <details className="bank-guide admin-add">
         <summary>Add a new product</summary>

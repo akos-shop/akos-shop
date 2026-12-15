@@ -37,3 +37,14 @@ export async function productRequest(user, method = 'GET', body) {
   if (!result.ok) throw new Error(data.error || 'The product service is unavailable.');
   return data;
 }
+
+export async function discountRequest(user, method = 'GET', body, all = false) {
+  const token = await user.getIdToken();
+  const result = await fetch(`/api/discounts/${all ? '?all=true' : ''}`, {
+    method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store',
+  });
+  const data = await result.json();
+  if (!result.ok) throw new Error(data.error || 'The offer service is unavailable.');
+  return data;
+}

@@ -8,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
 } from 'firebase/auth';
 import { getClientAuth } from '../firebase';
 import { readCachedPhoto, writeCachedPhoto } from '../account-avatar';
@@ -154,10 +155,23 @@ export default function AccountPage() {
     const fields = new FormData(form);
     const email = fields.get('email').trim();
     const password = fields.get('password');
+    const firstName = fields.get('firstName')?.trim();
+    const lastName = fields.get('lastName')?.trim();
     form.reset();
-    runAuth(() => {
-      const authenticate = register ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
-      return authenticate(getClientAuth(), email, password);
+    runAuth(async () => {
+      if (!register) {
+        await signInWithEmailAndPassword(getClientAuth(), email, password);
+        return;
+      }
+      const { user: account } = await createUserWithEmailAndPassword(getClientAuth(), email, password);
+      try {
+        await updateProfile(account, { displayName: `${firstName} ${lastName}` });
+        const token = await account.getIdToken(true);
+        await fetch('/api/account/', {
+          method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ firstName, lastName }),
+        });
+      } catch { /* name directory is best-effort; the account still works */ }
     });
   }
 
@@ -187,6 +201,16 @@ export default function AccountPage() {
           <form onSubmit={submitEmail}>
             <fieldset disabled={busy}>
               <legend>Email and password</legend>
+              {register && (
+                <>
+                  <p><label htmlFor="firstName">First name</label>{' '}
+                    <input id="firstName" name="firstName" autoComplete="given-name" required maxLength={40} />
+                  </p>
+                  <p><label htmlFor="lastName">Last name</label>{' '}
+                    <input id="lastName" name="lastName" autoComplete="family-name" required maxLength={40} />
+                  </p>
+                </>
+              )}
               <p><label htmlFor="email">Email</label>{' '}
                 <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
               </p>

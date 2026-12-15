@@ -143,7 +143,8 @@ export default function OrdersPage() {
               <h2>{order._id}</h2>
               <p><strong>{order.name}</strong> · {order.email}</p>
               <p>Placed: {formatPlaced(order.createdAt)} (UK time)</p>
-              <ul>{order.items.map((item) => <li key={item.id}>{item.quantity} × {item.name} — {money(item.price * item.quantity)}</li>)}</ul>
+              <ul>{order.items.map((item) => <li key={item.id}>{item.quantity} × {item.name} — {item.free ? 'FREE' : money(item.price * item.quantity)}</li>)}</ul>
+              {order.offer && <p><strong>Offer applied:</strong> {order.offer.description}{order.offer.saving ? ` — saved ${money(order.offer.saving)}` : ''}</p>}
               <p className="ticket-total">Total: <strong>{money(order.total)}</strong></p>
               <p>Payment: <strong>{order.paymentStatus}</strong> ({order.paymentMethod === 'cash' ? 'cash on collection' : 'bank transfer'})</p>
               <p>Collection: <strong>{order.collectionStatus}</strong></p>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../cart-provider';
 import { money } from '../products-data.mjs';
-import { orderRequest, useAccount } from '../use-account';
+import { discountRequest, orderRequest, useAccount } from '../use-account';
 import BankTransferGuide from '../bank-transfer-guide';
 import { bankOptions, bankTransferStatus, refundPolicy, refundPolicyVersion } from '../checkout-rules.mjs';
 
@@ -13,6 +13,7 @@ export default function CheckoutPage() {
   const { items, count, pence, ready, products, setQuantity } = useCart();
   const { user, loading, error: authError } = useAccount();
   const [config, setConfig] = useState(null);
+  const [offers, setOffers] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestedPayment, setRequestedPayment] = useState('cash');
@@ -33,6 +34,11 @@ export default function CheckoutPage() {
       return res.json();
     }).then(setConfig).catch(() => setError('Unable to check checkout availability. Please reload.'));
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    discountRequest(user).then((data) => setOffers(data.offers || [])).catch(() => setOffers([]));
+  }, [user]);
 
   function chooseProvider(value) {
     setProvider(value);
@@ -73,6 +79,7 @@ export default function CheckoutPage() {
         <>
           <ul>{products.filter((product) => items[product.id]).map((product) => <li key={product.id}>{items[product.id]} × {product.name} — {money(product.price * items[product.id])}</li>)}</ul>
           <p className="cart-total">Total: <strong>{money(pence)}</strong></p>
+          {offers.length > 0 && <p className="offer-banner"><strong>Your offer{offers.length > 1 ? 's' : ''}:</strong> {offers.map((offer) => offer.description).join(' · ')} — applied automatically when you order.</p>}
           <p>Maximum 20 of each product and 40 items per order. Larger requests can be arranged directly.</p>
           {!config ? <p>Checking availability…</p> : !config.enabled ? <p role="status">Ordering is temporarily unavailable while the shop connection is being checked. Your cart is saved. No payment or order will be taken; please try again later.</p> : null}
           <form onSubmit={submit}>

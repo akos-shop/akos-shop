@@ -22,14 +22,26 @@ export async function PATCH(request) {
   try {
     const user = await authenticate(request);
     const input = await body(request);
-    const photo = input && typeof input === 'object' ? input.photo : undefined;
-    if (photo !== null && (typeof photo !== 'string' || !photo.startsWith('data:image/') || photo.length > 200000)) {
-      throw new OrderError('Profile photos must be images under 150KB.');
+    if (!input || typeof input !== 'object') throw new OrderError('Invalid request.');
+    const set = { updatedAt: new Date() };
+    if (input.photo !== undefined) {
+      if (input.photo !== null && (typeof input.photo !== 'string' || !input.photo.startsWith('data:image/') || input.photo.length > 200000)) {
+        throw new OrderError('Profile photos must be images under 150KB.');
+      }
+      set.photo = input.photo;
+    }
+    if (input.firstName !== undefined || input.lastName !== undefined) {
+      const first = typeof input.firstName === 'string' ? input.firstName.trim() : '';
+      const last = typeof input.lastName === 'string' ? input.lastName.trim() : '';
+      if (!first || !last || first.length > 40 || last.length > 40) throw new OrderError('Enter your first and last name (40 characters each maximum).');
+      set.firstName = first;
+      set.lastName = last;
+      set.name = `${first} ${last}`;
     }
     const db = await database();
     await db.collection('users').updateOne(
       { _id: user.uid },
-      { $set: { photo, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
+      { $set: set, $setOnInsert: { createdAt: new Date(), email: user.email } },
       { upsert: true },
     );
     return response({ ok: true });
