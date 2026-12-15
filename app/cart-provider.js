@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cartTotals, normaliseCart, products as fallbackProducts } from './products-data.mjs';
 import { CartIcon } from './icons';
 
@@ -12,6 +13,7 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState({});
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
+  const [toast, setToast] = useState(null);
   const [products, setProducts] = useState(fallbackProducts);
   const [productsReady, setProductsReady] = useState(false);
 
@@ -58,8 +60,12 @@ export function CartProvider({ children }) {
     setItems((current) => normaliseCart({ ...current, [id]: (current[id] || 0) + 1 }, products));
   }
 
+  function notify(text) {
+    setToast({ text, at: Date.now() });
+  }
+
   return (
-    <CartContext.Provider value={{ items, ready, productsReady, notice, products, addItem, setQuantity, ...cartTotals(items, products) }}>
+    <CartContext.Provider value={{ items, ready, productsReady, notice, products, addItem, setQuantity, notify, toast, ...cartTotals(items, products) }}>
       {children}
     </CartContext.Provider>
   );
@@ -71,5 +77,26 @@ export function useCart() {
 
 export function CartLink() {
   const { count } = useCart();
-  return <Link className="nav-pill" href="/cart/"><CartIcon /> <span>Cart <span className="cart-count">{count}</span></span></Link>;
+  const pathname = usePathname();
+  const active = pathname.startsWith('/cart/');
+  return (
+    <Link className={`nav-pill${active ? ' active' : ''}`} href="/cart/" aria-current={active ? 'page' : undefined}>
+      <CartIcon /> <span>Cart <span className="cart-count" key={count}>{count}</span></span>
+    </Link>
+  );
+}
+
+export function CartToast() {
+  const { toast } = useCart();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    setVisible(true);
+    const timer = setTimeout(() => setVisible(false), 1800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  if (!toast) return null;
+  return <p className={`cart-toast${visible ? ' show' : ''}`} role="status">{toast.text}</p>;
 }

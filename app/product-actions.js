@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useCart } from './cart-provider';
 
-export default function ProductActions({ product, onAdded }) {
-  const { addItem, items, ready } = useCart();
+export default function ProductActions({ product }) {
+  const { addItem, items, ready, notify } = useCart();
   const router = useRouter();
   const soldOut = product.stock === 0;
   const atLimit = !soldOut && items[product.id] >= 99;
@@ -12,7 +12,7 @@ export default function ProductActions({ product, onAdded }) {
 
   function add() {
     addItem(product.id);
-    onAdded?.(product);
+    notify(`${product.name} added to your cart`);
   }
 
   return (

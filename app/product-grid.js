@@ -31,7 +31,6 @@ export function ProductPhoto({ product, large = false }) {
 
 export default function ProductGrid({ title }) {
   const { products, productsReady } = useCart();
-  const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('featured');
@@ -65,6 +64,9 @@ export default function ProductGrid({ title }) {
           <option value="price-asc">Price: low to high</option>
           <option value="price-desc">Price: high to low</option>
         </select>
+        <p className="result-count" role="status" aria-live="polite">
+          {shown.length === products.length ? `${products.length} products` : `${shown.length} of ${products.length}`}
+        </p>
       </div>
       {!productsReady && !shown.length ? <p className="catalogue-empty" role="status">Loading products…</p> : !shown.length ? (
         <p className="catalogue-empty">No products match {query.trim() ? `“${query.trim()}”` : 'these filters'}. <button type="button" className="link" onClick={() => { setQuery(''); setCategory('All'); }}>Clear filters</button></p>
@@ -76,12 +78,11 @@ export default function ProductGrid({ title }) {
               <StockBadge stock={product.stock} />
               <h2 className="product-name"><Link href={`/products/${product.id}/`}>{product.name}</Link></h2>
               <p className="product-price"><strong>{money(product.price)}</strong> <em>/{product.unit}</em></p>
-              <ProductActions product={product} onAdded={(added) => setMessage(`${added.name} added to your cart.`)} />
+              <ProductActions product={product} />
             </article>
           ))}
         </div>
       )}
-      <p className="cart-feedback" role="status">{message}</p>
       <p className="catalogue-notice">Use your cart to request a collection ticket. Ask us about ingredients and allergens before buying.</p>
     </section>
   );

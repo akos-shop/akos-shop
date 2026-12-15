@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import './globals.css';
 import AccountAvatar from './account-avatar';
-import { CartLink, CartProvider } from './cart-provider';
+import { CartLink, CartProvider, CartToast } from './cart-provider';
 import { OrdersIcon, ProductsIcon } from './icons';
+import NavLink from './nav-link';
 
 export const metadata = {
   title: 'AKOS | Sweets & Drinks',
@@ -19,13 +20,14 @@ export default function RootLayout({ children }) {
           <header className="site-header">
             <Link className="brand" href="/" aria-label="AKOS home">AKOS</Link>
             <nav className="main-nav" aria-label="Main navigation">
-              <Link className="nav-pill" href="/products/"><ProductsIcon /> <span>Products</span></Link>
-              <Link className="nav-pill" href="/orders/"><OrdersIcon /> <span>Orders</span></Link>
+              <NavLink className="nav-pill" href="/products/"><ProductsIcon /> <span>Products</span></NavLink>
+              <NavLink className="nav-pill" href="/orders/"><OrdersIcon /> <span>Orders</span></NavLink>
               <CartLink />
             </nav>
-            <Link className="account-pill" href="/account/" aria-label="Account"><AccountAvatar /> Account</Link>
+            <NavLink className="account-pill" href="/account/" aria-label="Account"><AccountAvatar /> Account</NavLink>
           </header>
           <main id="main">{children}</main>
+          <CartToast />
           <footer className="site-footer">
             <p>AKOS · Sweets & Drinks. Collection only; availability confirmed after ordering.</p>
           </footer>
