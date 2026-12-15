@@ -10,6 +10,94 @@ import {
   signOut,
 } from 'firebase/auth';
 import { getClientAuth } from '../firebase';
+import { readCachedPhoto, writeCachedPhoto } from '../account-avatar';
+
+const themeKey = 'akos-theme';
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem(themeKey, theme); } catch { /* private mode */ }
+}
+
+function ThemePicker() {
+  const [theme, setTheme] = useState('dark');
+  useEffect(() => { setTheme(document.documentElement.dataset.theme || 'dark'); }, []);
+  return (
+    <fieldset>
+      <legend>Appearance</legend>
+      <div className="chip-row" role="group" aria-label="Colour theme">
+        {['dark', 'light'].map((name) => (
+          <button key={name} type="button" className={`chip${theme === name ? ' active' : ''}`} aria-pressed={theme === name}
+            onClick={() => { setTheme(name); applyTheme(name); }}>
+            {name === 'dark' ? 'Dark mode' : 'Light mode'}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function PhotoPicker({ user }) {
+  const [photo, setPhoto] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => { setPhoto(readCachedPhoto(user.uid)); }, [user.uid]);
+
+  async function save(dataUrl) {
+    setBusy(true);
+    setMessage('');
+    try {
+      const token = await user.getIdToken();
+      const result = await fetch('/api/account/', {
+        method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photo: dataUrl }),
+      });
+      const data = await result.json();
+      if (!result.ok) throw new Error(data.error || 'Unable to save your photo.');
+      setPhoto(dataUrl);
+      writeCachedPhoto(user.uid, dataUrl);
+      setMessage(dataUrl ? 'Profile photo saved.' : 'Profile photo removed.');
+    } catch (failure) { setMessage(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  function choose(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setMessage('Choose an image file.'); return; }
+    const img = new Image();
+    img.onload = () => {
+      const size = 96;
+      const scale = Math.max(size / img.width, size / img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, (size - img.width * scale) / 2, (size - img.height * scale) / 2, img.width * scale, img.height * scale);
+      URL.revokeObjectURL(img.src);
+      save(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(img.src); setMessage('That file could not be read as an image.'); };
+    img.src = URL.createObjectURL(file);
+  }
+
+  return (
+    <fieldset>
+      <legend>Profile photo</legend>
+      <p className="avatar-preview"><span className="account-avatar">{photo ? <img src={photo} alt="Your profile photo" /> : null}</span></p>
+      <p>
+        <label className="checkout-link">
+          {busy ? 'Saving…' : photo ? 'Change photo' : 'Choose a photo'}
+          <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={choose} />
+        </label>
+        {photo && <> <button type="button" disabled={busy} onClick={() => save(null)}>Remove photo</button></>}
+      </p>
+      {message && <p role="status">{message}</p>}
+      <p className="ticket-small">Your photo is resized to a small square and saved with your account.</p>
+    </fieldset>
+  );
+}
 
 const authErrors = {
   'auth/invalid-credential': 'Unable to sign in. Check your email and password.',
@@ -84,6 +172,8 @@ export default function AccountPage() {
       ) : user ? (
         <>
           <p>Signed in as <strong>{user.email || user.displayName || 'customer'}</strong>.</p>
+          <ThemePicker />
+          <PhotoPicker user={user} />
           <button type="button" disabled={busy} onClick={() => runAuth(() => signOut(getClientAuth()))}>
             {busy ? 'Please wait…' : 'Sign out'}
           </button>

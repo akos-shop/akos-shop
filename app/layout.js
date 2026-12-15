@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import './globals.css';
+import AccountAvatar from './account-avatar';
 import { CartLink, CartProvider } from './cart-provider';
 
 export const metadata = {
@@ -9,8 +10,9 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" data-theme="dark">
       <body>
+        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('akos-theme')||'dark'}catch(e){}" }} />
         <CartProvider>
           <a className="skip-link" href="#main">Skip to content</a>
           <header className="site-header">
@@ -20,7 +22,7 @@ export default function RootLayout({ children }) {
               <Link className="nav-pill" href="/orders/">Orders</Link>
               <CartLink />
             </nav>
-            <Link className="account-pill" href="/account/">Account <span className="account-avatar" aria-hidden="true" /></Link>
+            <Link className="account-pill" href="/account/" aria-label="Account">Account <AccountAvatar /></Link>
           </header>
           <main id="main">{children}</main>
           <footer className="site-footer">
