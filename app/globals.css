@@ -320,6 +320,22 @@ form .admin-label { width: auto; }
   .catalogue-notice { margin-top: 10px; }
   .site-footer { padding-bottom: 4px; }
   main:has(> h1) { padding: 20px 16px; border-radius: 28px; }
+
+  /* phone: 44px+ tap targets, full-width form fields, no iOS focus zoom */
+  input, select, textarea { font-size: 16px; }
+  input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; flex-shrink: 0; }
+  form label { display: block; width: auto; }
+  form input:not([type='checkbox']):not([type='radio']), form select { width: 100%; }
+  form .payment-option { display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+  .payment-option input { width: 20px; margin: 2px 0 0; }
+  form button[type='submit'], form > p > button, .checkout-link { display: block; width: 100%; min-height: 48px; text-align: center; }
+  .quantity-controls button { min-width: 44px; min-height: 44px; }
+  .ticket-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .ticket-toolbar button { min-height: 44px; }
+  .cart-item { gap: 10px; }
+  .cart-item img, .cart-thumb { width: 56px; height: 68px; }
+  .cart-thumb { font-size: 26px; }
+  .order-ticket { padding: 14px; }
 }
 
 @media (max-width: 340px) {
