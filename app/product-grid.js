@@ -6,10 +6,16 @@ import Link from 'next/link';
 import { useCart } from './cart-provider';
 import ProductActions from './product-actions';
 import { money } from './products-data.mjs';
+import { preorderWindow } from './restock.mjs';
 
 export function StockBadge({ stock }) {
   if (stock === 0) return <span className="stock-badge sold-out">Sold out</span>;
   if (stock === null || stock === undefined) return <span className="stock-badge untracked" title="Stock not tracked">⚠</span>;
+  if (preorderWindow()) {
+    return stock <= 5
+      ? <span className="stock-badge low">Only {stock} left — preorder</span>
+      : <span className="stock-badge in-stock">{stock} available for preorder</span>;
+  }
   if (stock <= 5) return <span className="stock-badge low">Only {stock} left</span>;
   return <span className="stock-badge in-stock">{stock} in stock</span>;
 }
@@ -30,7 +36,7 @@ export function ProductPhoto({ product, large = false }) {
   );
 }
 
-export default function ProductGrid({ title }) {
+export default function ProductGrid({ title, banner }) {
   const { products, productsReady } = useCart();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -52,6 +58,7 @@ export default function ProductGrid({ title }) {
   return (
     <section className="catalogue" aria-labelledby="catalogue-heading">
       <h1 id="catalogue-heading">{title}</h1>
+      {banner}
       <div className="catalogue-toolbar">
         <input className="search-input" type="search" placeholder="Search sweets & drinks…" aria-label="Search products" value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="chip-row" role="group" aria-label="Filter by category">
