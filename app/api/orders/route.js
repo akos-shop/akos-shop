@@ -2,6 +2,7 @@ import { authenticate, bankDetails, database, failure, notifyOrder, orderId, res
 import { catalogue, releaseStock, reserveStock } from '../../../lib/product-server.mjs';
 import { checkoutAgreement, customerCancellation, OrderError, orderItems, paymentStatus, ticketVersionFilter, validateUpdate } from '../../../lib/order-model.mjs';
 import { applyOffer, describeOffer } from '../../../lib/discount-model.mjs';
+import { nextRank, rankFor } from '../../../lib/rank.mjs';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +18,8 @@ export async function GET(request) {
     const db = await database();
     const admin = user.admin && new URL(request.url).searchParams.get('all') === 'true';
     const orders = await db.collection('orders').find(admin ? {} : { uid: user.uid }, { projection: { uid: 0, requestId: 0 } }).sort({ createdAt: -1 }).limit(100).toArray();
-    return response({ orders, admin: user.admin, bank: orders.some((order) => order.paymentMethod === 'bank') ? bankDetails() : null });
+    const orderCount = admin ? orders.length : await db.collection('orders').countDocuments({ uid: user.uid, collectionStatus: { $ne: 'Cancelled' } });
+    return response({ orders, admin: user.admin, rank: rankFor(orderCount, user.admin), orderCount, next: nextRank(orderCount), bank: orders.some((order) => order.paymentMethod === 'bank') ? bankDetails() : null });
   } catch (error) { return failure(error); }
 }
 
@@ -56,6 +58,10 @@ export async function POST(request) {
       const candidate = await db.collection('discounts').findOne({ _id: input.offerId, uid: user.uid });
       if (!candidate || candidate.usedAt || candidate.expiresAt <= now) throw new OrderError('That offer is no longer available.', 410);
       const product = candidate.productId ? catalogueList.find((item) => item.id === candidate.productId) : null;
+      if (!items.length && candidate.type === 'discount' && candidate.scope === 'item' && product) {
+        order.items = [{ id: product.id, name: product.name, unit: product.unit, price: product.price, quantity: 1 }];
+        order.total = product.price;
+      }
       const attempt = applyOffer(order.items, { ...candidate, name: product?.name }, catalogueList);
       if (!attempt) throw new OrderError('That offer cannot be used for this order.');
       const claimed = await db.collection('discounts').findOneAndUpdate(

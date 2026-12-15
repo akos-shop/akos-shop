@@ -1,6 +1,7 @@
 import { authenticate, database, failure, response } from '../../../lib/order-server.mjs';
 import { OrderError } from '../../../lib/order-model.mjs';
 import { describeOffer, discountInput } from '../../../lib/discount-model.mjs';
+import { rankFor } from '../../../lib/rank.mjs';
 import { catalogue } from '../../../lib/product-server.mjs';
 import { randomUUID } from 'node:crypto';
 
@@ -27,22 +28,32 @@ export async function GET(request) {
     const user = await authenticate(request);
     const db = await database();
     const now = new Date();
+    const list = await catalogue();
     if (user.admin && new URL(request.url).searchParams.get('all') === 'true') {
-      const list = await catalogue();
-      const [discounts, users] = await Promise.all([
+      const [discounts, users, counts] = await Promise.all([
         db.collection('discounts').find({}).sort({ createdAt: -1 }).limit(100).toArray(),
         db.collection('users').find({}, { projection: { email: 1, name: 1, firstName: 1, lastName: 1 } }).sort({ email: 1 }).limit(500).toArray(),
+        db.collection('orders').aggregate([
+          { $match: { collectionStatus: { $ne: 'Cancelled' } } },
+          { $group: { _id: '$uid', orders: { $sum: 1 } } },
+        ]).toArray(),
       ]);
+      const orderCounts = new Map(counts.map((entry) => [entry._id, entry.orders]));
       return response({
         discounts: discounts.map((doc) => publicOffer(doc, list)),
-        users: users.map((doc) => ({ uid: doc._id, email: doc.email, name: doc.name || [doc.firstName, doc.lastName].filter(Boolean).join(' ') || null })),
+        users: users.map((doc) => ({
+          uid: doc._id, email: doc.email, name: doc.name || [doc.firstName, doc.lastName].filter(Boolean).join(' ') || null,
+          orders: orderCounts.get(doc._id) || 0, rank: rankFor(orderCounts.get(doc._id) || 0, doc._id === process.env.ADMIN_FIREBASE_UID),
+        })),
         products: list.map((product) => ({ id: product.id, name: product.name })),
         admin: true,
       });
     }
-    const discounts = await db.collection('discounts').find({ uid: user.uid, usedAt: null, expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).limit(5).toArray();
-    const list = await catalogue();
-    return response({ offers: discounts.map((doc) => publicOffer(doc, list)) });
+    const [discounts, orderCount] = await Promise.all([
+      db.collection('discounts').find({ uid: user.uid, usedAt: null, expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).limit(10).toArray(),
+      db.collection('orders').countDocuments({ uid: user.uid, collectionStatus: { $ne: 'Cancelled' } }),
+    ]);
+    return response({ offers: discounts.map((doc) => publicOffer(doc, list)), orderCount, rank: rankFor(orderCount, user.admin) });
   } catch (error) { return failure(error); }
 }
 

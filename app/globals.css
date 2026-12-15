@@ -407,6 +407,15 @@ form .payment-option { display: inline; width: auto; line-height: 1.6; }
 select, textarea { max-width: 100%; font: inherit; padding: 8px; background: #ffffff14; color: white; border: 1.5px solid var(--glass-edge); border-radius: 8px; }
 textarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; }
 .ticket-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.rank-badge { display: inline-block; padding: 2px 12px; border-radius: 16px; font-size: .85em; letter-spacing: 1px; border: 1.5px solid var(--glass-edge); }
+.rank-member { background: var(--glass); }
+.rank-bronze { background: linear-gradient(105deg, #b57f50aa, #8f5f3aaa); }
+.rank-silver { background: linear-gradient(105deg, #c9cdd4aa, #909aa8aa); }
+.rank-gold { background: linear-gradient(105deg, #ffd24dcc, #d9a826cc); color: var(--ink); }
+.rank-platinum { background: linear-gradient(105deg, #bfe3e3cc, #8fb8c8cc); color: var(--ink); }
+.rank-diamond { background: linear-gradient(105deg, #8fdcffcc, #5aa8e0cc); color: var(--ink); }
+.rank-akos-ultimate { background: linear-gradient(105deg, #c86fffcc, #6f5ae0cc); }
+.rank-admin { background: linear-gradient(105deg, #e05a5acc, #8a2d2dcc); }
 .offer-banner { padding: 12px 16px; border: 1.5px solid #ffe95588; border-radius: 14px; background: linear-gradient(105deg, #ffe95522, #e2f56811); }
 .checkout-box { margin: 22px 0; padding: 18px; border: 1.5px solid #c7c7a266; background: #ffffff0d; border-radius: 18px; }
 .checkout-box legend { font-size: 18px; font-weight: 700; }

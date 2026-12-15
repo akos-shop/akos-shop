@@ -130,6 +130,7 @@ export default function OrdersPage() {
       {(error || authError) && <p role="alert">{error || authError}</p>}
       {loading ? <p>Checking sign-in…</p> : !user ? <p><Link href="/account/">Sign in</Link> to view your tickets.</p> : (
         <>
+          {tickets && !all && <p>Rank: <strong className={`rank-badge rank-${tickets.rank?.toLowerCase().replace(/\s+/g, '-')}`}>{tickets.rank}</strong> · {tickets.orderCount} {tickets.orderCount === 1 ? 'order' : 'orders'}{tickets.next ? ` — ${tickets.next.ordersNeeded} more to ${tickets.next.name}` : ''}</p>}
           <div className="ticket-toolbar">
             <button type="button" onClick={() => setRevision((value) => value + 1)}>Refresh tickets</button>{' '}
             {tickets?.orders.length > 0 && <button type="button" onClick={() => window.print()}>Print tickets</button>}{' '}

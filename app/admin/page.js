@@ -94,7 +94,7 @@ function OfferManager({ user, onError }) {
               <fieldset disabled={busy}>
                 <p><label className="admin-label">Customer <select name="uid" required>
                   <option value="" disabled>Choose a registered customer</option>
-                  {(data.users || []).map((customer) => <option key={customer.uid} value={customer.uid}>{customer.name ? `${customer.name} — ` : ''}{customer.email}</option>)}
+                  {(data.users || []).map((customer) => <option key={customer.uid} value={customer.uid}>{customer.name ? `${customer.name} — ` : ''}{customer.email} · {customer.rank} ({customer.orders})</option>)}
                 </select></label></p>
                 {!(data.users || []).length && <p className="ticket-small">No registered customers yet. Accounts appear here after they first sign in.</p>}
                 <p><label className="admin-label">Offer type <select value={type} onChange={(event) => setType(event.target.value)}>
