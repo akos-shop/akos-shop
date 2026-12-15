@@ -30,6 +30,14 @@ export function CartIcon() {
   );
 }
 
+export function AdminIcon() {
+  return (
+    <svg {...props}>
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6.3 6.3 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6.3 6.3 0 0 1 8-8l-3.8 3.8Z" />
+    </svg>
+  );
+}
+
 export function PersonIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

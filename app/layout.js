@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import './globals.css';
 import AccountAvatar from './account-avatar';
+import AdminLink from './admin-link';
 import { CartLink, CartProvider, CartToast } from './cart-provider';
 import { OrdersIcon, ProductsIcon } from './icons';
 import NavLink from './nav-link';
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
               <NavLink className="nav-pill" href="/orders/"><OrdersIcon /> <span>Orders</span></NavLink>
               <CartLink />
             </nav>
+            <AdminLink />
             <NavLink className="account-pill" href="/account/" aria-label="Account"><AccountAvatar /> Account</NavLink>
           </header>
           <main id="main">{children}</main>

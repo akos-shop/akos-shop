@@ -40,7 +40,7 @@ body {
 
 a { color: inherit; }
 button, input { font: inherit; }
-button, .nav-pill, .account-pill { border: 1.5px solid var(--glass-edge); }
+button, .nav-pill, .account-pill, .admin-pill { border: 1.5px solid var(--glass-edge); }
 button {
   padding: 10px 20px;
   border-radius: 28px;
@@ -92,7 +92,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .brand:hover { transform: translateY(-1px); }
 
 .main-nav { display: flex; align-items: center; gap: 14px; }
-.nav-pill, .account-pill {
+.nav-pill, .account-pill, .admin-pill {
   text-decoration: none;
   font-size: 18px;
   font-weight: 700;
@@ -104,10 +104,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .nav-pill { display: inline-flex; align-items: center; gap: 9px; padding: 13px 18px; border-radius: 32px; }
 .nav-pill svg { width: 21px; height: 21px; flex-shrink: 0; }
-.nav-pill:hover, .account-pill:hover { background: var(--glass-strong); transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff40, 0 8px 18px -8px #00000066; }
-.nav-pill:active, .account-pill:active { transform: translateY(0); }
-.nav-pill.active, .account-pill.active { background: var(--glass-strong); border-color: var(--yellow-lo); box-shadow: inset 0 1px 0 #ffffff40, 0 6px 18px -8px #ffe95588; }
-.nav-pill.active svg { color: var(--yellow-hi); }
+.nav-pill:hover, .account-pill:hover, .admin-pill:hover { background: var(--glass-strong); transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff40, 0 8px 18px -8px #00000066; }
+.nav-pill:active, .account-pill:active, .admin-pill:active { transform: translateY(0); }
+.nav-pill.active, .account-pill.active, .admin-pill.active { background: var(--glass-strong); border-color: var(--yellow-lo); box-shadow: inset 0 1px 0 #ffffff40, 0 6px 18px -8px #ffe95588; }
+.nav-pill.active svg, .admin-pill.active svg { color: var(--yellow-hi); }
+.admin-pill { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 12px 16px; border-radius: 30px; }
+.admin-pill svg { width: 22px; height: 22px; flex-shrink: 0; }
 .account-pill { display: flex; align-items: center; gap: 14px; margin-left: auto; border-radius: 35px; padding: 4px 10px 4px 18px; }
 .account-avatar { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; display: inline-grid; place-items: center; flex-shrink: 0; background: #0c0c0c; border: 1.5px solid var(--glass-edge); box-shadow: 9px 0 0 #ffffff20; margin-right: 5px; }
 .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -253,6 +255,8 @@ form .admin-label { width: auto; }
   .nav-pill { flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 18px 12px; }
   .nav-pill svg { width: 36px; height: 36px; }
   .account-pill { margin: auto 0 0; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; text-align: center; }
+  .admin-pill { flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; text-align: center; margin-bottom: 10px; }
+  .admin-pill svg { width: 36px; height: 36px; }
   .account-avatar { width: 58px; height: 58px; margin-right: 0; box-shadow: none; }
   .site-footer { grid-column: 2; margin-top: 0; }
   .product-photo { height: clamp(190px, 19vw, 285px); }
@@ -295,6 +299,8 @@ form .admin-label { width: auto; }
   .nav-pill { text-align: center; flex: 1; flex-direction: column; gap: 2px; padding: 8px 4px; font-size: 12px; white-space: nowrap; border-radius: 20px; }
   .nav-pill svg { width: 20px; height: 20px; }
   .account-pill { font-size: 0; padding: 6px; gap: 0; border-radius: 22px; }
+  .admin-pill { font-size: 0; padding: 6px; gap: 0; border-radius: 22px; }
+  .admin-pill svg { width: 20px; height: 20px; }
   .account-avatar { width: 34px; height: 34px; box-shadow: 5px 0 0 #ffffff20; margin-right: 0; }
   .cart-toast { bottom: 108px; }
   .catalogue { padding: 16px 12px; border-radius: 28px; }
