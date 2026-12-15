@@ -23,7 +23,7 @@ export default function RootLayout({ children }) {
               <Link className="nav-pill" href="/orders/"><OrdersIcon /> <span>Orders</span></Link>
               <CartLink />
             </nav>
-            <Link className="account-pill" href="/account/" aria-label="Account">Account <AccountAvatar /></Link>
+            <Link className="account-pill" href="/account/" aria-label="Account"><AccountAvatar /> Account</Link>
           </header>
           <main id="main">{children}</main>
           <footer className="site-footer">
