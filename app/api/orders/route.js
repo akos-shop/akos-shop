@@ -49,11 +49,12 @@ export async function POST(request) {
       ...agreement, refundPolicyAcceptedAt: now, collectionAcceptedAt: now, paymentStatus: status,
       collectionStatus: 'Not scheduled', collectionNote: '', createdAt: now, notificationStatus: 'pending',
     };
-    await reserveStock(items);
+    const reserved = await reserveStock(items);
+    order.reservedStock = reserved;
     try {
       await orders.insertOne(order);
     } catch (error) {
-      await releaseStock(items).catch(() => {});
+      await releaseStock(reserved).catch(() => {});
       throw error;
     }
     try {
@@ -79,9 +80,12 @@ export async function PATCH(request) {
     if (cancel) {
       const update = customerCancellation(order, user.uid, input.transferSent);
       if (update.collectionStatus === order.collectionStatus) return response({ ok: true, collectionStatus: order.collectionStatus });
-      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...update, updatedAt: new Date(), customerReportedTransfer: input.transferSent === true, cancellationNotificationStatus: 'pending' } });
+      const changed = await orders.updateOne(ticketVersionFilter(order), {
+        $set: { ...update, updatedAt: new Date(), customerReportedTransfer: input.transferSent === true, cancellationNotificationStatus: 'pending' },
+        ...(update.collectionStatus === 'Cancelled' ? { $unset: { reservedStock: '' } } : {}),
+      });
       if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
-      if (update.collectionStatus === 'Cancelled') await releaseStock(order.items).catch(() => {});
+      if (update.collectionStatus === 'Cancelled') await releaseStock(order.reservedStock).catch(() => {});
       let cancellationNotificationStatus = 'sent';
       try { await notifyOrder({ ...order, ...update }, 'cancellation'); } catch { cancellationNotificationStatus = 'failed'; }
       await orders.updateOne({ _id: order._id }, { $set: { cancellationNotificationStatus } });
@@ -94,9 +98,12 @@ export async function PATCH(request) {
       await orders.updateOne({ _id: order._id }, { $set: { [cancellation ? 'cancellationNotificationStatus' : 'notificationStatus']: 'sent' } });
     } else {
       const update = validateUpdate(order, input);
-      const changed = await orders.updateOne(ticketVersionFilter(order), { $set: { ...update, updatedAt: new Date() } });
+      const changed = await orders.updateOne(ticketVersionFilter(order), {
+        $set: { ...update, updatedAt: new Date() },
+        ...(update.collectionStatus === 'Cancelled' ? { $unset: { reservedStock: '' } } : {}),
+      });
       if (!changed.matchedCount) throw new OrderError('This ticket changed. Refresh and try again.', 409);
-      if (update.collectionStatus === 'Cancelled' && order.collectionStatus !== 'Cancelled') await releaseStock(order.items).catch(() => {});
+      if (update.collectionStatus === 'Cancelled' && order.collectionStatus !== 'Cancelled') await releaseStock(order.reservedStock).catch(() => {});
     }
     return response({ ok: true });
   } catch (error) { return failure(error); }
