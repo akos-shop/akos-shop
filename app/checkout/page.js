@@ -14,6 +14,7 @@ export default function CheckoutPage() {
   const { user, loading, error: authError } = useAccount();
   const [config, setConfig] = useState(null);
   const [offers, setOffers] = useState([]);
+  const [offerId, setOfferId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestedPayment, setRequestedPayment] = useState('cash');
@@ -27,6 +28,9 @@ export default function CheckoutPage() {
   const bankState = bankTransferStatus(bankDeclaration);
   const paymentMethod = requestedPayment === 'bank' && bankState === 'eligible' ? 'bank' : 'cash';
   const unsupported = ['rooster', 'no-transfers'].includes(provider);
+  const selectedOffer = offers.find((offer) => offer.id === offerId) || null;
+  const freeOnly = !count && selectedOffer?.type === 'coupon';
+  const canCheckout = count > 0 || freeOnly;
 
   useEffect(() => {
     fetch('/api/checkout/', { cache: 'no-store' }).then((res) => {
@@ -52,7 +56,7 @@ export default function CheckoutPage() {
     if (busy || !user || !config?.enabled) return;
     const form = new FormData(event.currentTarget);
     const details = {
-      name: form.get('name').trim(), items, requestedPayment, paymentMethod,
+      name: form.get('name').trim(), items, requestedPayment, paymentMethod, offerId: offerId || null,
       bankDeclaration: requestedPayment === 'bank' ? bankDeclaration : null,
       refundPolicyAccepted: form.get('refundPolicy') === 'on' ? refundPolicyVersion : null,
       collectionAccepted: form.get('collectionAccepted') === 'on', cashFallbackAccepted,
@@ -75,11 +79,26 @@ export default function CheckoutPage() {
     <>
       <h1>Checkout</h1>
       {(error || authError) && <p role="alert">{error || authError}</p>}
-      {loading || !ready ? <p>Loading checkout…</p> : !user ? <p><Link href="/account/">Sign in</Link> before placing an order. Your cart will stay saved.</p> : !count ? <p>Your cart is empty. <Link href="/products/">Browse products</Link></p> : (
+      {loading || !ready ? <p>Loading checkout…</p> : !user ? <p><Link href="/account/">Sign in</Link> before placing an order. Your cart will stay saved.</p> : !count && !offers.length ? <p>Your cart is empty. <Link href="/products/">Browse products</Link></p> : (
         <>
-          <ul>{products.filter((product) => items[product.id]).map((product) => <li key={product.id}>{items[product.id]} × {product.name} — {money(product.price * items[product.id])}</li>)}</ul>
-          <p className="cart-total">Total: <strong>{money(pence)}</strong></p>
-          {offers.length > 0 && <p className="offer-banner"><strong>Your offer{offers.length > 1 ? 's' : ''}:</strong> {offers.map((offer) => offer.description).join(' · ')} — applied automatically when you order.</p>}
+          {count > 0 ? (
+            <>
+              <ul>{products.filter((product) => items[product.id]).map((product) => <li key={product.id}>{items[product.id]} × {product.name} — {money(product.price * items[product.id])}</li>)}</ul>
+              <p className="cart-total">Total: <strong>{money(pence)}</strong></p>
+            </>
+          ) : <p>Your cart is empty — you can still redeem a free-item coupon on its own.</p>}
+          {offers.length > 0 && (
+            <fieldset className="checkout-box offer-box">
+              <legend>Offers on your account</legend>
+              <p><label className="payment-option"><input type="radio" name="offer" value="" checked={offerId === ''} onChange={() => setOfferId('')} /> Don&apos;t use an offer now</label></p>
+              {offers.map((offer) => (
+                <p key={offer.id}><label className="payment-option"><input type="radio" name="offer" value={offer.id} checked={offerId === offer.id} onChange={() => setOfferId(offer.id)} /> {offer.description}</label></p>
+              ))}
+              {selectedOffer?.type === 'coupon' && count > 0 && <p className="ticket-small">The free item will be added to this order.</p>}
+              {selectedOffer?.type === 'coupon' && !count && <p className="ticket-small">This will create a ticket for just your free item.</p>}
+              {selectedOffer?.type === 'discount' && !count && <p className="ticket-small">Discounts need items in your cart — add something first.</p>}
+            </fieldset>
+          )}
           <p>Maximum 20 of each product and 40 items per order. Larger requests can be arranged directly.</p>
           {!config ? <p>Checking availability…</p> : !config.enabled ? <p role="status">Ordering is temporarily unavailable while the shop connection is being checked. Your cart is saved. No payment or order will be taken; please try again later.</p> : null}
           <form onSubmit={submit}>
@@ -116,7 +135,7 @@ export default function CheckoutPage() {
               <p>We store your name, account email, items and order statuses to handle your order, and email the ticket to the shop owner. We record that you read the refund information and, if used, your bank self-check answers. Do not enter addresses or other sensitive details.</p>
               <p><label className="payment-option"><input type="checkbox" name="collectionAccepted" required /> I have checked the items and collection conditions.</label></p>
               <p role="status"><strong>Payment for this order: {paymentMethod === 'bank' ? 'Bank transfer' : 'Cash on collection'}</strong></p>
-              <button type="submit">{busy ? 'Creating ticket…' : paymentMethod === 'bank' ? 'Place bank-transfer order' : 'Reserve — pay cash on collection'}</button>
+              <button type="submit" disabled={!canCheckout}>{busy ? 'Creating ticket…' : !count ? 'Claim free item' : paymentMethod === 'bank' ? 'Place bank-transfer order' : 'Reserve — pay cash on collection'}</button>
             </fieldset>
           </form>
           <p><Link href="/cart/">Back to cart</Link></p>

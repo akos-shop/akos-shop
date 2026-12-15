@@ -412,6 +412,7 @@ textarea { display: block; width: 100%; min-height: 90px; margin-top: 8px; }
 .checkout-box legend { font-size: 18px; font-weight: 700; }
 .refund-box { border-color: #e6e86a80; }
 .bank-check-box { border-color: #8bbdc880; }
+.offer-box { border-color: #ffe95588; }
 .bank-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 14px 0; }
 form .bank-options .payment-option { display: flex; align-items: flex-start; gap: 6px; padding: 9px; background: #ffffff12; border-radius: 8px; }
 .bank-options input { flex-shrink: 0; margin-top: 5px; }

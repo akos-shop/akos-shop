@@ -29,7 +29,7 @@ export async function POST(request) {
     if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.requestId)) throw new OrderError('Invalid checkout reference.');
     if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 80) throw new OrderError('Enter your name (80 characters maximum).');
     const catalogueList = await catalogue();
-    const items = orderItems(input.items, catalogueList);
+    const items = input.items && Object.keys(input.items).length ? orderItems(input.items, catalogueList) : [];
     const agreement = checkoutAgreement(input);
     const status = paymentStatus(agreement.paymentMethod);
     if (agreement.paymentMethod === 'bank' && !bankDetails()) throw new OrderError('Bank transfer is not enabled yet. You can reserve and pay cash instead.');
@@ -51,23 +51,25 @@ export async function POST(request) {
       ...agreement, refundPolicyAcceptedAt: now, collectionAcceptedAt: now, paymentStatus: status,
       collectionStatus: 'Not scheduled', collectionNote: '', createdAt: now, notificationStatus: 'pending',
     };
-    const candidates = await db.collection('discounts').find({ uid: user.uid, usedAt: null, expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).limit(5).toArray();
-    for (const candidate of candidates) {
+    if (input.offerId !== undefined && input.offerId !== null) {
+      if (typeof input.offerId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.offerId)) throw new OrderError('Invalid offer.');
+      const candidate = await db.collection('discounts').findOne({ _id: input.offerId, uid: user.uid });
+      if (!candidate || candidate.usedAt || candidate.expiresAt <= now) throw new OrderError('That offer is no longer available.', 410);
       const product = candidate.productId ? catalogueList.find((item) => item.id === candidate.productId) : null;
       const attempt = applyOffer(order.items, { ...candidate, name: product?.name }, catalogueList);
-      if (!attempt) continue;
+      if (!attempt) throw new OrderError('That offer cannot be used for this order.');
       const claimed = await db.collection('discounts').findOneAndUpdate(
         { _id: candidate._id, usedAt: null, expiresAt: { $gt: now } },
         { $set: { usedAt: now } },
         { returnDocument: 'after' },
       );
-      if (!claimed) continue;
+      if (!claimed) throw new OrderError('That offer was just used.', 409);
       const saving = candidate.type === 'coupon' ? product.price * candidate.quantity : attempt.saving;
       order.items = attempt.items;
       order.total -= attempt.saving;
       order.offer = { id: claimed._id, type: candidate.type, description: describeOffer({ ...candidate, name: product?.name }), saving };
-      break;
     }
+    if (!order.items.length) throw new OrderError('Your cart is empty. Add items or choose a free-item coupon.');
     const reserved = await reserveStock(order.items);
     order.reservedStock = reserved;
     try {
