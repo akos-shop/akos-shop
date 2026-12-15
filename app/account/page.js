@@ -3,11 +3,16 @@
 import { useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
   updateProfile,
 } from 'firebase/auth';
 import { getClientAuth } from '../firebase';
@@ -101,7 +106,158 @@ function PhotoPicker({ user }) {
   );
 }
 
+async function accountRequest(user, method, body) {
+  const token = await user.getIdToken();
+  const result = await fetch('/api/account/', {
+    method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store',
+  });
+  const data = await result.json();
+  if (!result.ok) throw new Error(data.error || 'Unable to save. Please try again.');
+  return data;
+}
+
+function hasPasswordLogin(user) {
+  return user.providerData?.some((provider) => provider.providerId === 'password');
+}
+
+async function reauthenticate(user, password) {
+  if (hasPasswordLogin(user)) {
+    if (!password) throw Object.assign(new Error('Enter your current password first.'), { code: 'auth/missing-password' });
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  } else {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  }
+}
+
+function NameEditor({ user }) {
+  const [profile, setProfile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    accountRequest(user, 'GET').then(setProfile).catch(() => {
+      const [first = '', ...rest] = (user.displayName || '').split(' ');
+      setProfile({ firstName: first, lastName: rest.join(' ') });
+    });
+  }, [user]);
+
+  async function save(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const firstName = form.get('firstName').trim();
+    const lastName = form.get('lastName').trim();
+    setBusy(true);
+    setMessage('');
+    try {
+      await updateProfile(user, { displayName: `${firstName} ${lastName}` });
+      await accountRequest(user, 'PATCH', { firstName, lastName });
+      setMessage('Name saved.');
+    } catch (failure) { setMessage(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <fieldset>
+      <legend>Your name</legend>
+      {!profile ? <p>Loading…</p> : (
+        <form onSubmit={save}>
+          <p><label htmlFor="edit-first">First name</label>{' '}
+            <input id="edit-first" name="firstName" autoComplete="given-name" required maxLength={40} defaultValue={profile.firstName || ''} /></p>
+          <p><label htmlFor="edit-last">Last name</label>{' '}
+            <input id="edit-last" name="lastName" autoComplete="family-name" required maxLength={40} defaultValue={profile.lastName || ''} /></p>
+          <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save name'}</button>
+          {message && <p role="status">{message}</p>}
+        </form>
+      )}
+    </fieldset>
+  );
+}
+
+function PasswordEditor({ user }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function save(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const current = form.get('currentPassword');
+    const next = form.get('newPassword');
+    event.currentTarget.reset();
+    setBusy(true);
+    setMessage('');
+    try {
+      await reauthenticate(user, current);
+      await updatePassword(user, next);
+      setMessage('Password changed.');
+    } catch (failure) { setMessage(authErrors[failure.code] || failure.message || 'Unable to change your password.'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <fieldset>
+      <legend>Change password</legend>
+      <form onSubmit={save}>
+        <p><label htmlFor="current-pw">Current password</label>{' '}
+          <input id="current-pw" name="currentPassword" type="password" autoComplete="current-password" required /></p>
+        <p><label htmlFor="new-pw">New password</label>{' '}
+          <input id="new-pw" name="newPassword" type="password" autoComplete="new-password" minLength={6} required /></p>
+        <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
+        {message && <p role="status">{message}</p>}
+      </form>
+    </fieldset>
+  );
+}
+
+function DeleteAccount({ user }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function remove(event) {
+    event.preventDefault();
+    const password = new FormData(event.currentTarget).get('currentPassword');
+    setBusy(true);
+    setMessage('');
+    try {
+      await reauthenticate(user, password);
+      try { await accountRequest(user, 'DELETE'); } catch { /* still delete the sign-in even if cleanup fails */ }
+      await deleteUser(user);
+      setConfirming(false);
+    } catch (failure) {
+      setMessage(authErrors[failure.code] || failure.message || 'Unable to delete your account.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset>
+      <legend>Delete account</legend>
+      {!confirming ? (
+        <p><button type="button" className="remove-item" onClick={() => { setConfirming(true); setMessage(''); }}>Delete my account</button></p>
+      ) : (
+        <form onSubmit={remove}>
+          <fieldset disabled={busy}>
+            <legend>Are you sure?</legend>
+            <p>This permanently deletes your sign-in and account details. Your past tickets stay as sales records. This cannot be undone.</p>
+            {hasPasswordLogin(user) ? (
+              <p><label htmlFor="delete-pw">Current password</label>{' '}
+                <input id="delete-pw" name="currentPassword" type="password" autoComplete="current-password" required /></p>
+            ) : <p>You will be asked to confirm with Google.</p>}
+            {message && <p role="alert">{message}</p>}
+            <button type="submit">{busy ? 'Deleting…' : 'Yes, delete my account'}</button>{' '}
+            <button type="button" onClick={() => setConfirming(false)}>Keep my account</button>
+          </fieldset>
+        </form>
+      )}
+    </fieldset>
+  );
+}
+
 const authErrors = {
+  'auth/missing-password': 'Enter your current password first.',
+  'auth/wrong-password': 'That password is incorrect.',
+  'auth/requires-recent-login': 'For security, sign out and sign in again, then retry.',
   'auth/invalid-credential': 'Unable to sign in. Check your email and password.',
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/weak-password': 'Choose a stronger password with at least 6 characters.',
@@ -189,6 +345,9 @@ export default function AccountPage() {
           <p>Signed in as <strong>{user.email || user.displayName || 'customer'}</strong>.</p>
           <ThemePicker />
           <PhotoPicker user={user} />
+          <NameEditor user={user} />
+          {hasPasswordLogin(user) && <PasswordEditor user={user} />}
+          <DeleteAccount user={user} />
           <button type="button" disabled={busy} onClick={() => runAuth(() => signOut(getClientAuth()))}>
             {busy ? 'Please wait…' : 'Sign out'}
           </button>

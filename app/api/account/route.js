@@ -13,8 +13,8 @@ export async function GET(request) {
   try {
     const user = await authenticate(request);
     const db = await database();
-    const doc = await db.collection('users').findOne({ _id: user.uid }, { projection: { photo: 1 } });
-    return response({ photo: doc?.photo || null });
+    const doc = await db.collection('users').findOne({ _id: user.uid }, { projection: { photo: 1, firstName: 1, lastName: 1, name: 1 } });
+    return response({ photo: doc?.photo || null, firstName: doc?.firstName || '', lastName: doc?.lastName || '', name: doc?.name || '' });
   } catch (error) { return failure(error); }
 }
 
@@ -44,6 +44,16 @@ export async function PATCH(request) {
       { $set: set, $setOnInsert: { createdAt: new Date(), email: user.email } },
       { upsert: true },
     );
+    return response({ ok: true });
+  } catch (error) { return failure(error); }
+}
+
+export async function DELETE(request) {
+  try {
+    const user = await authenticate(request);
+    const db = await database();
+    await db.collection('users').deleteOne({ _id: user.uid });
+    await db.collection('discounts').updateMany({ uid: user.uid, usedAt: null }, { $set: { expiresAt: new Date(0), updatedAt: new Date() } });
     return response({ ok: true });
   } catch (error) { return failure(error); }
 }
